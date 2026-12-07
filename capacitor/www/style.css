@@ -683,6 +683,8 @@
 
   /* ---- Tēma "Cool dark" (birmonlabs.dev stils). html: data-theme="dark" + .cool ---- */
   .set-check { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+  .credit-auto { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 12px; cursor: pointer; }
+  .credit-auto .set-label, .credit-auto .set-hint { display: block; }
   .set-row.set-row-stack { flex-direction: column; align-items: flex-start; gap: 10px; }
   .set-row-stack .theme-switch { flex-wrap: wrap; }
   html.cool[data-theme="dark"] {

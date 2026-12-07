@@ -289,6 +289,10 @@
     <div class="panel hidden" id="panel-credits">
       <section>
         <div class="sec-head"><h2 data-i18n="credits.title">Kredītu atlikumi</h2><button class="btn ghost sm" id="addCredit" data-i18n="credits.add">+ Kredīts</button></div>
+        <label class="credit-auto" for="creditAutoPayToggle">
+          <span><span class="set-label" data-i18n="credits.auto_label">Atskaitīt automātiski</span><span class="set-hint" data-i18n="credits.auto_hint">Nospiežot "Jauns mēnesis", no katra atlikuma tiek noņemts mēneša maksājums</span></span>
+          <input type="checkbox" class="set-check" id="creditAutoPayToggle">
+        </label>
         <div class="credits" id="creditsList"></div>
         <div class="credits-foot"><span data-i18n="credits.total_label">Atlikums kopā</span><span class="total" id="creditsFootTotal">€ 0.00</span></div>
         <div class="credits-foot credits-foot-sub" id="creditsMonthlyFoot"><span data-i18n="credits.monthly_label">Mēneša maksājumi kopā</span><span class="total" id="creditsMonthlyTotal">€ 0.00</span></div>

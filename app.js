@@ -290,6 +290,7 @@ const DEFAULT = {
   income: 0,
   periodName: '',
   periodKey: '',
+  creditAutoPay: false,
   bills: [],
   credits: [],
   categories: structuredClone(DEFAULT_CATEGORIES),
@@ -302,6 +303,7 @@ const DEFAULT_EN = {
   income: 0,
   periodName: '',
   periodKey: '',
+  creditAutoPay: false,
   bills: [],
   credits: [],
   categories: structuredClone(DEFAULT_CATEGORIES_EN),
@@ -560,6 +562,7 @@ function subscribeSnapshot(uid, isRetry){
         income: d.income ?? DEFAULT.income,
         periodName: d.periodName || '',
         periodKey: validMonthKey(d.periodKey) ? d.periodKey : '',
+        creditAutoPay: d.creditAutoPay === true,
         bills: state.bills,
         credits: state.credits,
         categories: state.categories,
@@ -568,7 +571,7 @@ function subscribeSnapshot(uid, isRetry){
         salaryDay: (d.salaryDay !== undefined && d.salaryDay !== null) ? Number(d.salaryDay) : null,
         savingsGoals: state.savingsGoals
       };
-      const incomingJSON = JSON.stringify({ income: incoming.income, periodName: incoming.periodName, salaryDay: incoming.salaryDay, periodKey: incoming.periodKey || null });
+      const incomingJSON = JSON.stringify({ income: incoming.income, periodName: incoming.periodName, salaryDay: incoming.salaryDay, periodKey: incoming.periodKey || null, creditAutoPay: incoming.creditAutoPay });
       if(incomingJSON === lastSentJSON){ setSync('ok', t('sync.synced')); return; }
       // localDirty: kamēr lokālā izmaiņa vēl nav veiksmīgi nosūtīta uz Firestore (600ms
       // debounce + pats setDoc), NEKAD nepārrakstīt state ar ienākošo snapshot — tas ir
@@ -581,7 +584,7 @@ function subscribeSnapshot(uid, isRetry){
       // New user: start with empty-ish defaults (no personal data). `categories`/`credits`/
       // `extraIncome`/`reminders`/`bills`/`savingsGoals` NAV šeit — tos pārvalda savi
       // neatkarīgie subkolekciju klausītāji.
-      const incoming = { income: 0, periodName: '', periodKey: '', bills: state.bills, credits: state.credits, categories: state.categories, reminders: state.reminders, extraIncome: state.extraIncome, salaryDay: null, savingsGoals: state.savingsGoals };
+      const incoming = { income: 0, periodName: '', periodKey: '', creditAutoPay: false, bills: state.bills, credits: state.credits, categories: state.categories, reminders: state.reminders, extraIncome: state.extraIncome, salaryDay: null, savingsGoals: state.savingsGoals };
       // Tas pats drošības aizsargs, ko izmanto "dokuments eksistē" zars augstāk — šis
       // zars var nostrādāt arī tad, ja galvenais dokuments tiek dzēsts KAMĒR lietotājs
       // aktīvi rediģē (piem. paralēla konta dzēšana citā cilnē) — bez šī tas uzreiz
@@ -955,12 +958,15 @@ async function pushNow(){
     // turpmāk tas būtu STABILS un nebūtu jāmin no arhīva (sk. resolveLivePeriodKey()).
     const pk = resolveLivePeriodKey(true);
     if(pk){ payload.periodKey = pk; state.periodKey = pk; }
+    // Sūtām tikai ieslēgtu — trūkstošs lauks nozīmē "izslēgts".
+    if(state.creditAutoPay) payload.creditAutoPay = true;
 
     lastSentJSON = JSON.stringify({
       income: payload.income,
       periodName: payload.periodName,
       salaryDay: payload.salaryDay ?? null,
-      periodKey: payload.periodKey ?? null
+      periodKey: payload.periodKey ?? null,
+      creditAutoPay: payload.creditAutoPay === true
     });
 
     // 2. SŪTĀM UZ MĀKONI
@@ -1119,6 +1125,7 @@ function render(){
       list.appendChild(sub);
     }
   });
+  $('creditAutoPayToggle').checked = state.creditAutoPay === true;
   const cl = $('creditsList'); cl.innerHTML='';
   (state.credits||[]).forEach((c,i)=>{
     const row = document.createElement('div'); row.className='credit'; row.dataset.idx=i;
@@ -2903,6 +2910,17 @@ function openSetLimit(bi){
 // progress NEmainās (izlaists maksājums — mērķis nobīdās, nevis turpina pēc kalendāra),
 // rēķins vienkārši atkārtojas nākammēnes ar to pašu summu. Pēdējais maksājums vienmēr ir
 // atlikums (starpība), nevis vienmērīga daļa, lai noapaļošana nekrātos.
+// Cik katram kredītam tiks atskaitīts: mēneša maksājums, bet ne vairāk par atlikumu.
+function creditAutoPayAmount(c){
+  const pay = Number(c.monthly)||0, left = Number(c.amount)||0;
+  return pay>0 && left>0 ? Math.min(pay, left) : 0;
+}
+function payCreditsForMonth(credits){
+  return (credits||[]).map(c=>{
+    const pay = creditAutoPayAmount(c);
+    return pay>0 ? { ...c, amount: Math.round(((Number(c.amount)||0)-pay)*100)/100 } : c;
+  });
+}
 function advanceGoalBill(bill){
   const goal = goalById(bill.goalId);
   if(!goal) return null;
@@ -2944,6 +2962,8 @@ function openNewMonthModal(){
     + t('new_month.hint_archive', {label: `<strong>${escapeHtml(currentPeriodLabel())}</strong>`}) + ' '
     + t('new_month.hint_rename', {label: `<strong>${escapeHtml(monthLabel(nextPeriodKey()))}</strong>`})
     + (hasGoalBills ? t('new_month.hint_goals') : '');
+  const creditTotal = state.creditAutoPay ? (state.credits||[]).reduce((s,c)=>s+creditAutoPayAmount(c),0) : 0;
+  const creditHint = creditTotal>0 ? `<br><br>${t('new_month.hint_credits', {amount: `<strong>${fmt(creditTotal)}</strong>`})}` : '';
   // Šī darbība NEATGRIEZENISKI notīra summējošo rēķinu epizodes un papildu
   // ienākumus (arhivē tos, bet dzīvajā skatā tie pazūd) — reāls incidents parādīja,
   // ka telefons kabatā spēj "izgāt cauri" gan pogas klikšķim, gan pārlūka
@@ -2956,7 +2976,7 @@ function openNewMonthModal(){
       <div class="modal" style="max-width:460px;">
         <button class="modal-close" id="nmClose">×</button>
         <h3>${t('new_month.title')}</h3>
-        <div class="msub">${hintHtml}</div>
+        <div class="msub">${hintHtml}${creditHint}</div>
         <div class="nm-list">${rowsHtml}</div>
         <label class="nm-archive-opt"><input type="checkbox" id="nmArchiveFirst" checked> ${t('new_month.archive_first')}</label>
         <div class="nm-type-confirm">
@@ -3015,6 +3035,8 @@ function openNewMonthModal(){
     // Papildus ienākumi ir piesaistīti konkrētajam mēnesim (kā rēķinu epizodes) —
     // arhivēti augstāk, tagad notīrīti jaunajam mēnesim.
     state.extraIncome = [];
+    // PĒC arhivēšanas — arhivētais mēnesis saglabā savus atlikumus.
+    if(state.creditAutoPay) state.credits = payCreditsForMonth(state.credits);
     const newKey = nextPeriodKey();
     state.periodKey = newKey;
     state.periodName = monthLabel(newKey);
@@ -3186,6 +3208,10 @@ $('billsList').addEventListener('pointerup', e=>{
 
 $('billsList').addEventListener('pointercancel', ()=>{ clearDragMarks(); dragFrom=null; dragRow=null; });
 
+$('creditAutoPayToggle').addEventListener('change', e=>{
+  state.creditAutoPay = e.target.checked;
+  scheduleSave();
+});
 $('creditsList').addEventListener('input', e=>{
   if(e.target.dataset.cpay!==undefined){
     const i=+e.target.dataset.cpay;
@@ -3391,6 +3417,7 @@ $('fileIn').addEventListener('change', e=>{
       income: Number(data.income)||0,
       periodName: (typeof data.periodName==='string') ? data.periodName : (state.periodName||''),
       periodKey: validMonthKey(data.periodKey) ? data.periodKey : (state.periodKey||''),
+      creditAutoPay: typeof data.creditAutoPay==='boolean' ? data.creditAutoPay : state.creditAutoPay,
       bills: Array.isArray(data.bills)?data.bills:[],
       credits: Array.isArray(data.credits)?data.credits:[],
       categories: importedCategories,

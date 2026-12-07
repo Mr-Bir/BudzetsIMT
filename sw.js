@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Mārtiņš Barons. Visas tiesības paturētas.
  * Skatīt LICENSE failu repozitorija saknē.
  */
-const CACHE_NAME = 'finanses-shell-v108';
+const CACHE_NAME = 'finanses-shell-v109';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -17,6 +17,12 @@ const SHELL_FILES = [
   './terms-of-use.html',
   './js/i18n.js',
   './js/stars.js',
+  './fonts/space-grotesk-latin-ext.woff2',
+  './fonts/space-grotesk-latin.woff2',
+  './fonts/space-mono-latin-ext.woff2',
+  './fonts/space-mono-latin.woff2',
+  './fonts/unbounded-latin-ext.woff2',
+  './fonts/unbounded-latin.woff2',
   './js/capacitor-core.js',
   './js/firebase-auth/index.js',
   './js/firebase-auth/web.js',

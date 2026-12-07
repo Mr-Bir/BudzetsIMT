@@ -18,6 +18,7 @@ import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { FirebaseAppCheck } from '@capacitor-firebase/app-check';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
+import { setStars } from './js/stars.js';
 import { initI18n, getLang, setLang, t, SUPPORTED_LANGS, applyStaticTranslations, onLangChange, currentLocale } from './js/i18n.js';
 initI18n();
 applyStaticTranslations();
@@ -3540,17 +3541,39 @@ function openCategoryManager(){
 document.title = t('app.name') + ' v' + VERSION;
 onLangChange(() => { document.title = t('app.name') + ' v' + VERSION; });
 
-// ---- Theme (light/dark), saved locally per device ----
-function currentTheme(){ return document.documentElement.getAttribute('data-theme')==='dark' ? 'dark' : 'light'; }
+// ---- Theme (light/dark/cool), saved locally per device ----
+// "cool" ir tumšās tēmas variants: data-theme="dark" (lai darbojas visi tumšie
+// noteikumi) + klase .cool + zvaigžņu fons.
+const THEME_COLOR_META = document.querySelector('meta[name="theme-color"]');
+const DEFAULT_THEME_COLOR = THEME_COLOR_META?.content;
+function currentTheme(){
+  const root = document.documentElement;
+  if(root.getAttribute('data-theme')!=='dark') return 'light';
+  return root.classList.contains('cool') ? 'cool' : 'dark';
+}
+function starEffectsOn(){
+  try { return localStorage.getItem('starFx') !== '0'; } catch(e){ return true; }
+}
+function setStarEffects(on){
+  try { localStorage.setItem('starFx', on ? '1' : '0'); } catch(e){}
+  setStars({ active: currentTheme()==='cool', effects: on });
+}
+function showTheme(theme){
+  const root = document.documentElement;
+  if(theme==='dark' || theme==='cool') root.setAttribute('data-theme','dark');
+  else root.removeAttribute('data-theme');
+  root.classList.toggle('cool', theme==='cool');
+  if(THEME_COLOR_META) THEME_COLOR_META.content = theme==='cool' ? '#000000' : DEFAULT_THEME_COLOR;
+  setStars({ active: theme==='cool', effects: starEffectsOn() });
+}
 function applyTheme(theme){
-  if(theme==='dark') document.documentElement.setAttribute('data-theme','dark');
-  else document.documentElement.removeAttribute('data-theme');
+  showTheme(theme);
   try { localStorage.setItem('theme', theme); } catch(e){}
 }
 (function initTheme(){
   let saved='light';
   try { saved = localStorage.getItem('theme') || 'light'; } catch(e){}
-  if(saved==='dark') document.documentElement.setAttribute('data-theme','dark');
+  showTheme(saved);
 })();
 
 // ---- Atgādinājumu native paziņojumu laiks, saglabāts lokāli šajā ierīcē ----
@@ -3747,7 +3770,7 @@ function openDocModal(title, url){
 
 function renderSettingsModal(){
   const root = $('modalRoot');
-  const dark = currentTheme()==='dark';
+  const theme = currentTheme();
   const lang = getLang();
   root.innerHTML = `
     <div class="modal-back" id="setBack">
@@ -3767,15 +3790,24 @@ function renderSettingsModal(){
           </div>
         </div>
 
-        <div class="set-row">
+        <div class="set-row set-row-stack">
           <div>
             <div class="set-label">${t('settings.theme_label')}</div>
             <div class="set-hint">${t('settings.theme_hint')}</div>
           </div>
           <div class="theme-switch" id="themeSwitch">
-            <button class="ts-opt ${dark?'':'active'}" data-theme-opt="light" type="button">${t('settings.theme_light')}</button>
-            <button class="ts-opt ${dark?'active':''}" data-theme-opt="dark" type="button">${t('settings.theme_dark')}</button>
+            <button class="ts-opt ${theme==='light'?'active':''}" data-theme-opt="light" type="button">${t('settings.theme_light')}</button>
+            <button class="ts-opt ${theme==='dark'?'active':''}" data-theme-opt="dark" type="button">${t('settings.theme_dark')}</button>
+            <button class="ts-opt ${theme==='cool'?'active':''}" data-theme-opt="cool" type="button">${t('settings.theme_cool')}</button>
           </div>
+        </div>
+
+        <div class="set-row ${theme==='cool'?'':'hidden'}" id="starFxRow">
+          <label for="starFxToggle">
+            <div class="set-label">${t('settings.star_fx_label')}</div>
+            <div class="set-hint">${t('settings.star_fx_hint')}</div>
+          </label>
+          <input type="checkbox" class="set-check" id="starFxToggle" ${starEffectsOn()?'checked':''}>
         </div>
 
         <div class="set-row">
@@ -3844,7 +3876,9 @@ function renderSettingsModal(){
     $('themeSwitch').querySelectorAll('.ts-opt').forEach(b=>{
       b.classList.toggle('active', b.dataset.themeOpt === opt.dataset.themeOpt);
     });
+    $('starFxRow').classList.toggle('hidden', opt.dataset.themeOpt !== 'cool');
   });
+  $('starFxToggle').addEventListener('change', e=> setStarEffects(e.target.checked));
   $('langSwitch').addEventListener('click', e=>{
     const opt = e.target.closest('[data-lang-opt]');
     if(!opt || opt.dataset.langOpt === getLang()) return;

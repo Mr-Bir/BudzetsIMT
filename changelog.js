@@ -8,6 +8,11 @@
 // ierakstu, tas AUTOMĀTISKI kļūst par jauno lietotnes versiju.
 
 export const CHANGELOG = [
+  { v:'1.45.0', date:'2026-12-07', notes:[
+    'Jauna krāsu tēma "Cool dark" ar zvaigžņu fonu — izvēlies Iestatījumos. Zvaigžņu efektus (mirgošanu un kustību) var izslēgt',
+  ], notesEn:[
+    'New "Cool dark" color theme with a starry background — choose it in Settings. Star effects (twinkling and motion) can be turned off',
+  ]},
   { v:'1.44.4', date:'2026-10-10', notes:[
     'Salabota kļūda mēneša maiņā: ja pēc jauna mēneša sākšanās (piem., 1. oktobrī) saglabāja iepriekšējā mēneša datus arhīvā, izveidojās divi vienādi mēneši. Lietotne tagad pati precīzi atceras, kuru mēnesi attēlo pašreizējie dati',
     'Atgādinājums "sākt jaunu mēnesi" tagad uzticami parādās pēc kalendārā mēneša maiņas, un "Dienas tēriņi" sadaļas "Šis mēnesis" rāda to mēnesi, kuru tu patiešām rediģē',

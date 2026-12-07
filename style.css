@@ -672,3 +672,41 @@
     .extra-income-row input.einame { font-size: 13px; }
     .extra-income-row .eamount { font-size: 13px; }
   }
+
+  /* ---- Tēma "Cool dark" (birmonlabs.dev stils). html: data-theme="dark" + .cool ---- */
+  .set-check { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+  .set-row.set-row-stack { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .set-row-stack .theme-switch { flex-wrap: wrap; }
+  html.cool[data-theme="dark"] {
+    --ink: #f4ecd0; --paper: #000; --card: #0c0b09; --line: rgba(244,236,208,.18); --muted: rgba(244,236,208,.6);
+    --accent: #f4ecd0; --btn-ink: #000; --green: #a8d8a0; --red: #ff8f7d; --red-soft: #2a1512; --amber: #e6c27c;
+    --plum: #c3a6d6; --plum-soft: #171019; --shadow: none; --surface-sub: #13110e; --entry-bg: #080706;
+    --badge-yes-bg: #12190f; --badge-no-bg: #15130f; --paid-bg: #0a0d08; --plum-border: #2c2331; --plum-ink: #e0cdee;
+    --plum-eur: #a995bb; --cd-bg: #120d15; --cd-track: #2c2331;
+    background: #000;
+  }
+  .cool body { font-family: 'Space Grotesk', system-ui, sans-serif; background: transparent; }
+  .cool .sec-head h2 { font-family: Unbounded, 'Space Grotesk', system-ui, sans-serif; font-size: 13px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; }
+  .cool .sec-head h2::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 10px rgba(244,236,208,.7); margin-right: 10px; vertical-align: 2px; }
+  .cool .sec-head .period-label { font-family: 'Space Mono', ui-monospace, monospace; font-size: 11px; letter-spacing: .04em; text-transform: none; }
+  .cool .summary, .cool .bill, .cool .entries { border: 1px dashed rgba(244,236,208,.28); }
+  .cool .summary { border-radius: 22px; background: radial-gradient(120% 90% at 100% 0%, rgba(244,236,208,.10), transparent 55%), var(--card); }
+  .cool .stat .label { font-family: 'Space Mono', ui-monospace, monospace; font-weight: 400; letter-spacing: .14em; }
+  .cool .stat .value, .cool .stat .value input { font-weight: 500; }
+  .cool .bill { border-radius: 16px; }
+  .cool .btn { border-radius: 999px; }
+  .cool .btn.ghost { border: 1px dashed rgba(244,236,208,.32); }
+  .cool .bar-fill { box-shadow: 0 0 10px rgba(244,236,208,.5); }
+  .cool .theme-switch { border: 1px dashed rgba(244,236,208,.28); border-radius: 999px; }
+  .cool .ts-opt { border-radius: 999px; font-family: 'Space Mono', ui-monospace, monospace; font-weight: 400; }
+  /* Balts uz krēmkrāsas fona nav salasāms */
+  .cool .summary-pin.active, .cool .bill .add-entry:hover, .cool .reminder-banner .rb-view:hover,
+  .cool .arch-name-edit .save-name.dirty { color: #000; }
+  .cool .pay-check svg, .cool .echk svg { stroke: #000; }
+
+  #sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  #sky i { position: absolute; left: -60px; top: -60px; width: calc(100% + 120px); height: calc(100% + 640px); background-repeat: repeat; background-size: 390px 520px; will-change: transform; transition: transform .15s ease-out; }
+  #sky i.tw { animation: sky-twinkle var(--d) ease-in-out var(--dl) infinite alternate; }
+  #sky.still i { transition: none; will-change: auto; }
+  #sky.still i.tw { animation: none; opacity: .55; }
+  @keyframes sky-twinkle { 0%, 25% { opacity: .08; } 100% { opacity: 1; } }

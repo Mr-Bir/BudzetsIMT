@@ -12,7 +12,7 @@ Lietotne ir latviešu un angļu valodā (valoda tiek noteikta automātiski, un t
 ## Ko lietotne dara
 
 - **Pieteikšanās ar Google kontu** — katram lietotājam savs privāts budžets, bez telpas ID
-- **Rēķinu un ienākumu pārskats** — redzi uzreiz, cik paliek pāri pēc visiem rēķiniem
+- **Rēķinu un ienākumu pārskats** — redzi uzreiz, cik paliek pāri pēc visiem rēķiniem; rinda sarakstā ir pārskatāma, un pieskāriens atver rēķina rediģēšanu
 - **Divi rēķinu veidi** — parasti (fiksēta summa) un summējošie (piem. degviela — pievieno epizodes visa mēneša garumā, summa saskaitās automātiski, var iestatīt mēneša limitu)
 - **Kredītu atlikumu izsekošana** — atlikumi, termiņi ar progresu un mēneša maksājumi
 - **Papildus ienākumi** — neregulāru ienākumu (gadījuma darbi, dāvanas) žurnāls, kas pieskaitās bāzes ienākumam visos aprēķinos šim mēnesim
@@ -23,6 +23,7 @@ Lietotne ir latviešu un angļu valodā (valoda tiek noteikta automātiski, un t
 - **Mēnešu arhīvs** — aizver mēnesi un saglabā to vēsturē, ar rediģējamu perioda nosaukumu, iespēju rediģēt arhivēto mēnesi un "Atjaunot" to atpakaļ aktuālajā budžetā
 - **"Jauns mēnesis"** — ar apstiprinājumu (jāieraksta nākamā mēneša nosaukums), izvēlies, kurus rēķinus paturēt; pēc kalendārā mēneša maiņas parādās kompakts atgādinājuma baneris. Kredītiem var ieslēgt automātisku mēneša maksājumu atskaitīšanu
 - **Naudas tērēšanas tempa indikators** — vidējais tēriņš/dienā un droša tēriņa summa līdz nākamajai algai (algas datumu iestata Iestatījumos; algas dienā skaita uz nākamo mēnesi)
+- **Dzēšana ar "Atsaukt"** — rēķinus, epizodes, kredītus, papildus ienākumus un atgādinājumus var atsaukt 6 sekundes pēc dzēšanas
 - **Datu eksports** — JSON (pilns dublējums) un CSV (Excel/Sheets analīzei)
 - **Trīs krāsu tēmas** — gaišā, tumšā un "Cool dark" ar zvaigžņu fonu (zvaigžņu efektus var izslēgt); izvēle saglabājas ierīcē
 - **Darbs bez interneta** — Firestore offline kešatmiņa, izmaiņas sinhronizējas, kad savienojums atgriežas
@@ -84,7 +85,7 @@ Rīkjoslas apakšā ir divas eksporta pogas:
 
 ## Versija
 
-Aktuālā versija: **v1.45.1**. Pilna izmaiņu vēsture ir redzama pašā lietotnē — **Iestatījumi → "Kas jauns"** — un `changelog.js` failā, kas ir vienīgais versiju vēstures avots (šis README zemāk rāda tikai nesenās izmaiņas).
+Aktuālā versija: **v1.46.0**. Pilna izmaiņu vēsture ir redzama pašā lietotnē — **Iestatījumi → "Kas jauns"** — un `changelog.js` failā, kas ir vienīgais versiju vēstures avots (šis README zemāk rāda tikai nesenās izmaiņas).
 
 ## Licence
 
@@ -95,6 +96,11 @@ Aktuālā versija: **v1.45.1**. Pilna izmaiņu vēsture ir redzama pašā lietot
 ## Nesenās izmaiņas
 
 Pilnu vēsturi kopš v1.0.0 skatīt `changelog.js` vai lietotnē (Iestatījumi → "Kas jauns").
+
+### v1.46.0 — 2026-12-14
+- Vienkāršota rēķina rinda — pieskāriens atver rediģēšanas logu (nosaukums, summa, kategorija, dzēšana)
+- Dzēšana ar "Atsaukt", paši apstiprinājuma logi lietotnes dizainā, vienots datumu formāts (dd.mm.gggg)
+- Augšējā josla ar ikonām, "Jauns mēnesis" sānu izvēlnē, valodas izvēle pieteikšanās ekrānā, lielākas spiežamās pogas
 
 ### v1.45.1 — 2026-12-13
 - Salabots algas dienas aprēķins ("Droša summa/dienā" vairs nerāda visu naudu vienai dienai)

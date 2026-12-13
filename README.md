@@ -2,7 +2,9 @@
 
 Personīgais budžeta un tēriņu pārvaldnieks — seko līdzi ikdienas rēķiniem, kredītu atlikumiem un tēriņu sadalījumam pa kategorijām. Piesakies ar Google kontu, un dati sinhronizējas starp visām tavām ierīcēm automātiski.
 
-**Lietotne pieejama šeit:** https://mr-bir.github.io/BudzetsIMT/
+**Lietotne pieejama šeit:** https://mr-bir.github.io/BudzetsIMT/ — kā tīmekļa lietotne (PWA) un kā Android lietotne Google Play veikalā (`lv.mrbir.budzetsimt`).
+
+Lietotne ir latviešu un angļu valodā (valoda tiek noteikta automātiski, un to var mainīt Iestatījumos).
 
 <img src="screenshots/f.png" alt="Face" style="width:50%; height:auto;"><img src="screenshots/f2.png" alt="Face" style="width:50%; height:auto;">
 <img src="screenshots/inc.png" alt="Face" style="width:25%; height:auto;"><img src="screenshots/kr.png" alt="Face" style="width:25%; height:auto;"><img src="screenshots/rem.png" alt="Face" style="width:25%; height:auto;"><img src="screenshots/sav.png" alt="Face" style="width:25%; height:auto;">
@@ -16,24 +18,28 @@ Personīgais budžeta un tēriņu pārvaldnieks — seko līdzi ikdienas rēķin
 - **Papildus ienākumi** — neregulāru ienākumu (gadījuma darbi, dāvanas) žurnāls, kas pieskaitās bāzes ienākumam visos aprēķinos šim mēnesim
 - **Atgādinājumi** — piesaisti atgādinājumu esošam rēķinam (atkārtojas katru mēnesi izvēlētajā dienā, automātiski pārdzīvo "Jauns mēnesis") vai izveido brīvu vienreizēju atgādinājumu; baneris un sarkans skaitītājs parāda, kad kaut kam termiņš ir šodien vai nokavēts
 - **Uzkrājuma mērķi** — izvēlies summu un mēnešu skaitu (3–72), aplikācija automātiski izveido ikmēneša maksājuma rēķinu, seko līdzi progresam un parāda sasniegtos mērķus
-- **Kategorijas ar krāsu kodējumu** un vizuālu sadalījumu (donut diagramma)
-- **Mēnešu arhīvs** — aizver mēnesi un saglabā to vēsturē, ar rediģējamu perioda nosaukumu
-- **Naudas tērēšanas tempa indikators** — vidējais tēriņš/dienā un droša tēriņa summa līdz mēneša beigām
+- **Kategorijas ar krāsu kodējumu** un vizuālu sadalījumu (donut diagramma ar tooltip/pieskārienu)
+- **Tendences** — grafiki pa mēnešiem (atlikums, ienākumi pret izdevumiem, izdevumi pa kategorijām) un dienas tēriņi izvēlētajā mēnesī ar tendences līniju
+- **Mēnešu arhīvs** — aizver mēnesi un saglabā to vēsturē, ar rediģējamu perioda nosaukumu, iespēju rediģēt arhivēto mēnesi un "Atjaunot" to atpakaļ aktuālajā budžetā
+- **"Jauns mēnesis"** — ar apstiprinājumu (jāieraksta nākamā mēneša nosaukums), izvēlies, kurus rēķinus paturēt; pēc kalendārā mēneša maiņas parādās kompakts atgādinājuma baneris. Kredītiem var ieslēgt automātisku mēneša maksājumu atskaitīšanu
+- **Naudas tērēšanas tempa indikators** — vidējais tēriņš/dienā un droša tēriņa summa līdz nākamajai algai (algas datumu iestata Iestatījumos; algas dienā skaita uz nākamo mēnesi)
 - **Datu eksports** — JSON (pilns dublējums) un CSV (Excel/Sheets analīzei)
-- **Tumšā un gaišā tēma** — izvēle saglabājas ierīcē
+- **Trīs krāsu tēmas** — gaišā, tumšā un "Cool dark" ar zvaigžņu fonu (zvaigžņu efektus var izslēgt); izvēle saglabājas ierīcē
+- **Darbs bez interneta** — Firestore offline kešatmiņa, izmaiņas sinhronizējas, kad savienojums atgriežas
 - **Kompakta, mobilajām ierīcēm draudzīga navigācija** — sānu izvēlne ar visām sadaļām un kontu
-- **Instalējama kā lietotne** telefonā vai datorā (PWA)
+- **Instalējama kā lietotne** telefonā vai datorā (PWA), kā arī native Android lietotne ar reāliem atgādinājumu paziņojumiem
 - **Papildu aizsardzība pret ļaunprātīgu piekļuvi** (Firebase App Check)
 - **Privātuma politika un lietošanas noteikumi** pieejami tieši lietotnē (Iestatījumi)
 - **Konta un datu dzēšana** vienā vietā (Iestatījumi → "Dzēst kontu") — neatgriezeniski dzēš visus datus un pašu kontu
 
 ## Sadaļas
 
-Lietotne sadalīta piecās sadaļās (pieejamas caur sānu izvēlni):
+Lietotne sadalīta sešās sadaļās (pieejamas caur sānu izvēlni):
 
 | Sadaļa | Saturs |
 |---|---|
 | **Budžets** | Ienākumi, rēķini, kategoriju sadalījums, mēnešu arhīvs, eksports/imports |
+| **Tendences** | Grafiki pa mēnešiem un dienas tēriņi, balstīti uz arhivētajiem mēnešiem |
 | **Papildus ienākumi** | Neregulāru, neprognozējamu ienākumu žurnāls šim mēnesim — pieskaitās bāzes ienākumam visos aprēķinos |
 | **Kredīti** | Kredītu atlikumi, termiņi ar progresu, mēneša maksājumi |
 | **Atgādinājumi** | Maksājumu termiņu atgādinājumi — piesaistīti rēķinam (atkārtojas mēnesi) vai brīvi (vienreizēji); baneris un skaitītājs, kad termiņš tuvojas. Native Android lietotnē arī īsti telefona paziņojumi konfigurējamā laikā. |
@@ -43,7 +49,7 @@ Lietotne sadalīta piecās sadaļās (pieejamas caur sānu izvēlni):
 
 ```
 index.html                    lapas struktūra
-style.css                     dizains
+style.css                     dizains (gaišā, tumšā un Cool dark tēma)
 app.js                        loģika (VERSION konstante atvasināta no changelog.js)
 changelog.js                  pilna versiju/izmaiņu vēsture (ES modulis)
 manifest.json                 PWA konfigurācija
@@ -52,7 +58,9 @@ privatuma-politika.html       privātuma politika (arī atveras lietotnē pašā
 lietosanas-noteikumi.html     lietošanas noteikumi (arī atveras lietotnē pašā, Iestatījumos)
 icons/                        lietotnes ikonas
 screenshots/                  ekrānuzņēmumi
-js/                           bundler-free Capacitor/Firebase-Auth/Local-Notifications palīgmoduļi native Android atbalstam (uz publiskā tīmekļa neaktīvi)
+fonts/                        lokāli iekļauti Cool dark tēmas fonti (Unbounded, Space Grotesk, Space Mono)
+Firebase.rules.txt            Firestore drošības noteikumi
+js/                           i18n (LV/EN), zvaigžņu fons un bundler-free Capacitor/Firebase-Auth/Local-Notifications palīgmoduļi native Android atbalstam (uz publiskā tīmekļa neaktīvi)
 capacitor/                    native Android (Capacitor) projekts — atsevišķa, ar web versiju sinhronizēta www/ kopija
 LICENSE                       autortiesību piezīme (visas tiesības paturētas)
 ```
@@ -71,11 +79,12 @@ Rīkjoslas apakšā ir divas eksporta pogas:
 - **Firebase Authentication** — Google pieteikšanās
 - **Firebase App Check** (reCAPTCHA Enterprise) — aizsardzība pret automatizētu ļaunprātīgu piekļuvi
 - **PWA** — service worker + manifest, instalējama kā vietējā lietotne
+- **Capacitor** — native Android lietotne (`capacitor/`), kas izmanto to pašu web kodu
 - Izvietots uz **GitHub Pages**
 
 ## Versija
 
-Aktuālā versija: **v1.39.1**. Pilna izmaiņu vēsture ir redzama pašā lietotnē — **Iestatījumi → "Kas jauns"** — un `changelog.js` failā, kas ir vienīgais versiju vēstures avots (šis README zemāk rāda tikai nesenās izmaiņas).
+Aktuālā versija: **v1.45.1**. Pilna izmaiņu vēsture ir redzama pašā lietotnē — **Iestatījumi → "Kas jauns"** — un `changelog.js` failā, kas ir vienīgais versiju vēstures avots (šis README zemāk rāda tikai nesenās izmaiņas).
 
 ## Licence
 
@@ -86,6 +95,24 @@ Aktuālā versija: **v1.39.1**. Pilna izmaiņu vēsture ir redzama pašā lietot
 ## Nesenās izmaiņas
 
 Pilnu vēsturi kopš v1.0.0 skatīt `changelog.js` vai lietotnē (Iestatījumi → "Kas jauns").
+
+### v1.45.1 — 2026-12-13
+- Salabots algas dienas aprēķins ("Droša summa/dienā" vairs nerāda visu naudu vienai dienai)
+- Valodas maiņa uzreiz pārzīmē summas un datumus; vienots summu formāts
+- Summējošam rēķinam ķeksīša vietā iztērētā % indikators; kompaktāks "Jauns mēnesis" baneris
+- Dienas tēriņu grafiks šaurā ekrānā ietilpst platumā; tēmu pārslēgs un Cool dark sīkie labojumi
+
+### v1.45.0 — 2026-12-07
+- Jauna tēma "Cool dark" ar zvaigžņu fonu un kredītu automātiska atskaitīšana, sākot jaunu mēnesi
+
+### v1.44.0–v1.44.4 — 2026-09-01 / 2026-10-10
+- Uzticamāka mēneša maiņa un arhīvs: "Atjaunot" poga, arhīva rediģēšanas logā epizodes un papildus ienākumi, aizsardzība pret nejaušu "Jauns mēnesis"
+
+### v1.40.0–v1.43.1 — 2026-08-29 / 2026-09-01
+- Jauna sadaļa "Tendences" — atlikums, ienākumi pret izdevumiem, izdevumi pa kategorijām un dienas tēriņi
+
+### v1.39.2–v1.39.9 — 2026-08-17 / 2026-08-27
+- Android lietotnes uzlabojumi, atgādinājumu paziņojumu labojumi, donut grafika mijiedarbība, datu sinhronizācijas uzticamība, automātiska valodas noteikšana
 
 ### v1.39.1 — 2026-08-16
 - Privātuma politika, Lietošanas noteikumi un jaunākie changelog ieraksti tagad arī angļu valodā

@@ -57,6 +57,10 @@ const VERSION = CHANGELOG[0].v;
 const fmt = n => '€ ' + (Number(n)||0).toLocaleString(currentLocale(),{minimumFractionDigits:2,maximumFractionDigits:2});
 // Rounded, no-decimals version for the compact topbar pace indicator (full precision stays in the popover)
 const fmtCompact = n => '€' + Math.round(Number(n)||0).toLocaleString(currentLocale(),{maximumFractionDigits:0});
+// Tikai lasāmām summām bez "€ " (valūtas zīme ir atsevišķā <span class="eur">) un procentiem —
+// vienā valodas formātā ar fmt(). <input type="number"> vērtības tam NEDRĪKST iet cauri (tur vajag punktu).
+const fmtPlain = n => (Number(n)||0).toLocaleString(currentLocale(),{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct = n => fmtPlain(n) + ' %';
 // Actual spent for a summing bill = sum of entries; for normal bill = its amount
 function billSpent(b){
   if(b && b.type==='summing') return (b.entries||[]).reduce((s,e)=>s+(Number(e.amount)||0),0);
@@ -1076,18 +1080,20 @@ function render(){
     const row = document.createElement('div');
     row.className='bill' + (b.paid?' paid':'') + (isSum?' summing':''); row.dataset.cat=b.cat||'cits'; row.dataset.idx=i;
     const amountCell = isSum
-      ? `<div class="amount-wrap"><span class="eur">€</span><span class="amount amount-ro" title="${lim>0?t('bills.planned_limit_title'):t('bills.sum_from_entries_title')}">${amt.toFixed(2)}</span><button class="add-entry" data-addentry="${i}" title="${t('bills.add_entry_title')}">+</button></div>`
+      ? `<div class="amount-wrap"><span class="eur">€</span><span class="amount amount-ro" title="${lim>0?t('bills.planned_limit_title'):t('bills.sum_from_entries_title')}">${fmtPlain(amt)}</span><button class="add-entry" data-addentry="${i}" title="${t('bills.add_entry_title')}">+</button></div>`
       : `<div class="amount-wrap"><span class="eur">€</span><input class="amount" type="number" step="0.01" inputmode="decimal" value="${Number(b.amount)||0}" data-i="${i}" data-f="amount"></div>`;
     row.innerHTML = `
       <div class="drag-handle" data-drag="${i}" title="${t('bills.drag_title')}" aria-label="${t('bills.move_aria')}" style="border-left-color:${catColor(b.cat||'cits')}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
       </div>
       ${isSum
-        ? `<div class="pay-check pay-check-auto" title="${t('bills.summing_auto_title')}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>`
+        ? `<div class="pay-check pay-check-auto pay-check-meter" title="${t('bills.summing_auto_title')}${lim>0?' · '+fmtPct(spent/lim*100):''}">${lim>0
+            ? `<svg class="pc-ring${spent>lim?' over':''}" viewBox="0 0 24 24" fill="none"><circle class="pc-track" cx="12" cy="12" r="9"/><circle class="pc-arc" cx="12" cy="12" r="9" transform="rotate(-90 12 12)" stroke-dasharray="${(56.549*Math.min(spent/lim,1)).toFixed(2)} 56.549"/></svg>`
+            : `<span class="pc-sigma" aria-hidden="true">Σ</span>`}</div>`
         : `<button class="pay-check" data-pay="${i}" title="${t('bills.mark_paid_title')}" aria-label="${t('bills.paid_aria')}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`}
       <input class="name" value="${escapeHtml(b.name)}" data-i="${i}" data-f="name" placeholder="${t('bills.name_placeholder')}">
       ${amountCell}
-      <div class="pct">${pct.toFixed(2)} %</div>
+      <div class="pct">${fmtPct(pct)}</div>
       <select data-i="${i}" data-f="cat">${catOptions(b.cat||'cits')}</select>
       ${b.goalId
         ? `<span class="del del-locked" title="${t('bills.delete_locked_title')}">🔒</span>`
@@ -1505,7 +1511,7 @@ function updateTotals(){
   document.querySelectorAll('#billsList .bill').forEach((row,idx)=>{
     const bi = +row.dataset.idx;
     const pct = income>0?(billAmount(state.bills[bi])/income*100):0;
-    row.querySelector('.pct').textContent = pct.toFixed(2)+' %';
+    row.querySelector('.pct').textContent = fmtPct(pct);
   });
   const bar=$('bar'); const ratio=income>0?Math.min(total/income,1):0;
   bar.style.width=(ratio*100)+'%';
@@ -1515,8 +1521,9 @@ function updateTotals(){
 }
 
 // Cik dienu atlicis LĪDZ NĀKAMAJAI ALGAS DIENAI. Algas datums VIENMĒR nozīmē šo
-// dienu NĀKAMAJĀ mēnesī (nekad aktuālajā, pat ja diena šomēnes vēl nav pienākusi) —
-// tā lietotājs to definējis. Precīzāk par "līdz mēneša beigām", jo pēc mēneša
+// dienu līdz algai: šī mēneša algas diena, ja tā vēl NAV pienākusi; ja šodien JAU ir algas
+// diena vai tā pagājusi — uz nākamā mēneša datumu (sk. v1.45.1; iepriekš algas dienā rādīja 1 dienu).
+// Precīzāk par "līdz mēneša beigām", jo pēc mēneša
 // beigām vēl jānodzīvo līdz algai.
 function daysUntilNextSalary(day){
   const d = parseInt(day, 10);
@@ -1525,7 +1532,7 @@ function daysUntilNextSalary(day){
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const thisMonthCandidate = new Date(now.getFullYear(), now.getMonth(), Math.min(d, daysInMonth(now.getFullYear(), now.getMonth())));
   let candidate = thisMonthCandidate;
-  if(thisMonthCandidate < today){
+  if(thisMonthCandidate <= today){
     const ny = now.getFullYear() + (now.getMonth()===11 ? 1 : 0);
     const nm = (now.getMonth()+1) % 12;
     candidate = new Date(ny, nm, Math.min(d, daysInMonth(ny, nm)));
@@ -1998,10 +2005,21 @@ function renderDailySpendingChart(){
   dayItems.forEach(items => items.forEach(it => { totalByCat[it.cat] = (totalByCat[it.cat]||0) + it.amount; }));
   const catOrder = Object.entries(totalByCat).sort((a,b)=>b[1]-a[1]).map(([k])=>k);
 
-  const barW = 14, gap = 4, padTop = 24, padBottom = 30, chartH = 180;
+  // Šaurā ekrānā (≤760px) viss mēnesis ietilpst konteinera platumā bez horizontālas
+  // ritināšanas: stabiņu platums izrēķināts no pieejamā platuma. Platā ekrānā — kā līdz šim
+  // (14px stabiņi); overflow-x:auto paliek kā rezerve, lai tooltip pozicionēšana neizjūk.
+  let barW = 14, gap = 4;
+  const padTop = 24, padBottom = 30, chartH = 180;
+  const wrapEl = svg.parentElement;
+  const cs = wrapEl ? getComputedStyle(wrapEl) : null;
+  const availW = wrapEl ? wrapEl.clientWidth - (parseFloat(cs.paddingLeft)||0) - (parseFloat(cs.paddingRight)||0) : 0;
+  if(window.innerWidth <= 760 && availW > 120 && days*(barW+gap)+gap > availW){
+    gap = 2;
+    barW = Math.max(3, (availW - gap*(days+1)) / days);
+  }
   const plotH = chartH - padTop - padBottom;
   const maxVal = Math.max(...totals, 1);
-  const width = days*(barW+gap)+gap;
+  const width = Math.round((days*(barW+gap)+gap)*100)/100;
   const baseY = chartH - padBottom;
   const xCenter = i => gap + i*(barW+gap) + barW/2;
   const yFor = v => baseY - (v/maxVal)*plotH;
@@ -2051,7 +2069,7 @@ function renderDailySpendingChart(){
       stackY -= segH;
     });
     // Reta dienu numerācija (1/5/10/15/20/25/pēdējā) — visu 31 uzrakstīt nesalasāmi šaurā vietā.
-    if(i===0 || i===days-1 || (i+1)%5===0){
+    if(i===0 || i===days-1 || ((i+1)%5===0 && days-(i+1) > 2)){
       const label = document.createElementNS(ns,'text');
       label.setAttribute('x', xCenter(i)); label.setAttribute('y', chartH-8);
       label.setAttribute('class', 'trend-label');
@@ -2076,6 +2094,15 @@ function renderDailySpendingChart(){
   svg.appendChild(path);
 }
 $('trendsDailyMonthSelect').addEventListener('change', renderDailySpendingChart);
+// Pagriežot ierīci / mainot loga platumu — pārrēķina dienas grafika stabiņu platumu.
+let dailyChartResizeTimer = null;
+window.addEventListener('resize', ()=>{
+  clearTimeout(dailyChartResizeTimer);
+  dailyChartResizeTimer = setTimeout(()=>{
+    const c = $('trendsDailyChart');
+    if(c && c.parentElement && c.parentElement.clientWidth > 0 && currentUser) renderDailySpendingChart();
+  }, 150);
+});
 
 function renderTrends(){
   populateDailyMonthSelect();
@@ -2545,7 +2572,7 @@ function openArchiveModal(key){
           <span class="pay-badge ${isBillPaid(b)?'yes':'no'}">${isSumB?t('archive_modal.auto_paid_badge'):(b.paid?t('archive_modal.paid_badge'):t('archive_modal.unpaid_badge'))}</span>
           ${(!isSumB && b.paid) ? `<input class="edate" type="date" value="${b.paidDate||''}" data-ei="${i}" data-ef="paidDate" title="${t('archive_modal.paid_date_title')}">` : ''}
         </div>
-        <div class="eamt-wrap"><span class="e-eur">€</span>${b.type==='summing' ? `<span class="eamt" style="display:inline-block;" title="${t('archive_modal.sum_from_entries_title', {count: (b.entries||[]).length})}">${billAmount(b).toFixed(2)}</span>` : `<input class="eamt" type="number" step="0.01" inputmode="decimal" value="${Number(b.amount)||0}" data-ei="${i}" data-ef="amount">`}</div>
+        <div class="eamt-wrap"><span class="e-eur">€</span>${b.type==='summing' ? `<span class="eamt" style="display:inline-block;" title="${t('archive_modal.sum_from_entries_title', {count: (b.entries||[]).length})}">${fmtPlain(billAmount(b))}</span>` : `<input class="eamt" type="number" step="0.01" inputmode="decimal" value="${Number(b.amount)||0}" data-ei="${i}" data-ef="amount">`}</div>
         <div style="display:flex;gap:4px;align-items:center;">
           <select class="ecat" data-ei="${i}" data-ef="cat">${catOpts(b.cat||'cits')}</select>
           <button class="edel" data-edel="${i}" title="${t('common.delete_title')}">×</button>
@@ -3566,7 +3593,16 @@ function openCategoryManager(){
 
 // ---- Version ----
 document.title = t('app.name') + ' v' + VERSION;
-onLangChange(() => { document.title = t('app.name') + ' v' + VERSION; });
+onLangChange(() => {
+  document.title = t('app.name') + ' v' + VERSION;
+  // Valodas maiņa pārtulko tikai data-i18n tekstus; summas, datumi un t()-ģenerētie
+  // teksti galvenajā skatā ir uzzīmēti ar VECO valodu, tāpēc pārzīmē tos (citādi EN
+  // režīmā palika LV formāts, piem. "€ 4.635,00"). Tikai pēc pieslēgšanās.
+  if(currentUser){
+    render();
+    if(archiveLoaded){ renderArchive(); renderTrends(); }
+  }
+});
 
 // ---- Theme (light/dark/cool), saved locally per device ----
 // "cool" ir tumšās tēmas variants: data-theme="dark" (lai darbojas visi tumšie

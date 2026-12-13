@@ -714,6 +714,55 @@
   .cool .arch-name-edit .save-name.dirty { color: #000; }
   .cool .pay-check svg, .cool .echk svg { stroke: #000; }
 
+  /* ---- v1.45.1: dizaina labojumi ---- */
+  /* Summējošā rēķina indikators: iztērētais % no limita (nav "samaksāts" ķeksītis) */
+  .bill .pay-check-meter { background: var(--card); border-color: var(--line); opacity: 1; position: relative; }
+  .bill .pay-check-meter:hover { border-color: var(--line); }
+  .bill .pay-check-meter svg.pc-ring { width: 16px; height: 16px; opacity: 1; stroke: none; }
+  .pc-ring circle { fill: none; stroke-width: 4; }
+  .pc-ring .pc-track { stroke: var(--line); }
+  .pc-ring .pc-arc { stroke: var(--green); stroke-linecap: butt; }
+  .pc-ring.over .pc-arc { stroke: var(--red); }
+  .pc-sigma { font-size: 13px; font-weight: 700; line-height: 1; color: var(--muted); }
+  .cool .pay-check-meter svg.pc-ring { stroke: none; }
+
+  /* "Jauns mēnesis" baneris — kompakts (max 2 rindas uz 375px) */
+  #newMonthBanner { padding: 6px 10px; gap: 8px; margin-bottom: 10px; }
+  #newMonthBanner .rb-text { font-size: 12.5px; line-height: 1.25; min-width: 0; }
+  #newMonthBanner .rb-view { font-size: 12px; padding: 4px 8px; }
+  #newMonthBanner .rb-dismiss { padding: 2px 4px; }
+
+  @media (max-width: 420px) {
+    /* Tēmu / valodu pārslēgs: vienādas kolonnas, nepārlūst */
+    .set-row-stack .theme-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; flex-wrap: nowrap; }
+    .set-row-stack .ts-opt { padding: 6px 4px; font-size: 12px; text-align: center; min-width: 0; }
+  }
+
+  /* Cool dark: iestatījumu virsraksts, <select>, mono datumi un summas */
+  .cool .modal h3 { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 600; letter-spacing: .02em; }
+  .cool select, .cool .bill select, .cool .trends-daily-select {
+    appearance: none; -webkit-appearance: none; font-family: 'Space Grotesk', system-ui, sans-serif;
+    background-color: var(--card); color: var(--ink); border: 1px dashed rgba(244,236,208,.32); border-radius: 999px;
+    padding-right: 24px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23f4ecd0' stroke-opacity='.7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 9px center;
+  }
+  .cool select:focus { outline: none; border-color: var(--accent); }
+  .cool .modal.locked select { background-image: none; padding-right: 6px; }
+  .cool .entry-row { grid-template-columns: 74px minmax(0,1fr) auto 28px; gap: 8px; }
+  .cool .entry-date, .cool .entry-amt, .cool .extra-income-row input.eidate, .cool .extra-income-row .eamount,
+  .cool .ebill .eamt, .cool .epaid-info .edate { font-family: 'Space Mono', ui-monospace, monospace; }
+  .cool .entry-date { font-size: 11px; }
+  .cool .entry-amt { font-size: 12.5px; font-weight: 400; }
+  .cool .entry-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cool .extra-income-row input.eidate { font-size: 11.5px; }
+  .cool .extra-income-row .eamount { font-weight: 400; }
+  @media (max-width: 420px) {
+    .cool .extra-income-row { grid-template-columns: minmax(92px,106px) minmax(0,1fr) minmax(48px,64px) auto; }
+    .cool .extra-income-row input.eidate { font-size: 10.5px; }
+    .cool .extra-income-row .eamount { font-size: 12px; }
+  }
+
   #sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   #sky i { position: absolute; left: -60px; top: -60px; width: calc(100% + 120px); height: calc(100% + 640px); background-repeat: repeat; background-size: 390px 520px; will-change: transform; transition: transform .15s ease-out; }
   #sky i.tw { animation: sky-twinkle var(--d) ease-in-out var(--dl) infinite alternate; }

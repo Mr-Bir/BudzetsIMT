@@ -55,8 +55,8 @@ const STRINGS = {
 
     'reminder_banner.view': 'Skatīt',
     'reminder_banner.dismiss_title': 'Atzīmēt kā redzētu',
-    'new_month_banner.text': 'Ir sācies {{current}}, bet tu joprojām rediģē {{label}}. Sākt jaunu mēnesi tagad?',
-    'new_month_banner.start': 'Sākt jaunu mēnesi',
+    'new_month_banner.text': 'Sācies {{current}} · rediģē {{label}}',
+    'new_month_banner.start': 'Jauns mēnesis',
     'new_month_banner.dismiss_title': 'Turpināt rediģēt šo mēnesi',
 
     'budget.summary_pin_title': 'Piespraust kopsavilkumu',
@@ -382,8 +382,8 @@ const STRINGS = {
     'settings.brand_eyebrow': 'Personīgais budžets',
     'settings.theme_label': 'Krāsu tēma',
     'settings.theme_hint': 'Saglabājas šajā ierīcē',
-    'settings.theme_light': '🌙 Gaišā',
-    'settings.theme_dark': '☀️ Tumšā',
+    'settings.theme_light': '☀️ Gaišā',
+    'settings.theme_dark': '🌙 Tumšā',
     'settings.theme_cool': '✨ Cool dark',
     'settings.star_fx_label': 'Zvaigžņu efekti',
     'settings.star_fx_hint': 'Mirgošana un kustība. Izslēdz, lai taupītu bateriju',
@@ -453,8 +453,8 @@ const STRINGS = {
 
     'reminder_banner.view': 'View',
     'reminder_banner.dismiss_title': 'Mark as seen',
-    'new_month_banner.text': '{{current}} has started, but you\'re still editing {{label}}. Start the new month now?',
-    'new_month_banner.start': 'Start new month',
+    'new_month_banner.text': '{{current}} has started · editing {{label}}',
+    'new_month_banner.start': 'New month',
     'new_month_banner.dismiss_title': 'Keep editing this month',
 
     'budget.summary_pin_title': 'Pin summary',
@@ -780,8 +780,8 @@ const STRINGS = {
     'settings.brand_eyebrow': 'Personal budget',
     'settings.theme_label': 'Color theme',
     'settings.theme_hint': 'Saved on this device',
-    'settings.theme_light': '🌙 Light',
-    'settings.theme_dark': '☀️ Dark',
+    'settings.theme_light': '☀️ Light',
+    'settings.theme_dark': '🌙 Dark',
     'settings.theme_cool': '✨ Cool dark',
     'settings.star_fx_label': 'Star effects',
     'settings.star_fx_hint': 'Twinkling and motion. Turn off to save battery',

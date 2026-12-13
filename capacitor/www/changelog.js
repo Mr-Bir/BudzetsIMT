@@ -8,6 +8,21 @@
 // ierakstu, tas AUTOMĀTISKI kļūst par jauno lietotnes versiju.
 
 export const CHANGELOG = [
+  { v:'1.45.1', date:'2026-12-13', notes:[
+    'Salabota kļūda: algas dienā "Droša summa/dienā" rādīja visu naudu vienai dienai — tagad skaita līdz nākamajai algai',
+    'Valodas maiņa tagad uzreiz pārzīmē visas summas un datumus (EN režīmā vairs nepaliek latviešu formāts)',
+    'Summējošam rēķinam ķeksīša vietā tagad rādīts iztērētais apjoms no limita; summas un procenti rādīti vienā formātā',
+    'Tēmu ikonas Iestatījumos (☀️ gaišā, 🌙 tumšā) bija otrādi; tēmu pārslēgs šaurā ekrānā vairs nepārlūst',
+    '"Jauns mēnesis" baneris kļuvis kompaktāks, un dienas tēriņu grafiks šaurā ekrānā ietilpst pilnā platumā',
+    'Cool dark: datumi un summas ierakstu rindās Space Mono fontā, saskaņoti nolaižamie saraksti un iestatījumu virsraksts',
+  ], notesEn:[
+    'Fixed: on payday "Safe amount/day" showed all your money for a single day — it now counts down to the next payday',
+    'Changing the language now redraws all amounts and dates right away (no more Latvian number format in English)',
+    'A summing bill now shows how much of its limit is spent instead of a check mark; amounts and percentages use one format',
+    'Theme icons in Settings (☀️ light, 🌙 dark) were swapped; the theme switch no longer breaks on narrow screens',
+    'The "New month" banner is more compact, and the daily spending chart fits the screen width on narrow screens',
+    'Cool dark: dates and amounts in entry rows use Space Mono; matching dropdowns and settings title',
+  ]},
   { v:'1.45.0', date:'2026-12-07', notes:[
     'Jauna krāsu tēma "Cool dark" ar zvaigžņu fonu — izvēlies Iestatījumos. Zvaigžņu efektus (mirgošanu un kustību) var izslēgt',
     'Kredītu sadaļā jauns slēdzis "Atskaitīt automātiski" — sākot jaunu mēnesi, mēneša maksājumi tiek noņemti no atlikumiem',

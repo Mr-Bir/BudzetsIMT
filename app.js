@@ -1249,6 +1249,9 @@ function render(){
   });
   $('hidePaidBtn').classList.toggle('active', hidePaidBills);
   $('hidePaidBtn').setAttribute('aria-pressed', String(hidePaidBills));
+  const paidCount = $('hidePaidCount');
+  paidCount.classList.toggle('hidden', hiddenPaidCount===0);
+  paidCount.textContent = hiddenPaidCount || '';
   const paidNote = $('hiddenPaidNote');
   paidNote.classList.toggle('hidden', hiddenPaidCount===0);
   paidNote.textContent = hiddenPaidCount ? t('bills.hidden_paid', {count: hiddenPaidCount}) : '';

@@ -807,6 +807,9 @@
   .cool .btn.ghost.filter-btn.active { color: #000; }
   .hidden-paid-note { display: block; width: 100%; min-height: 44px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
   .hidden-paid-note.hidden { display: none; }
+  .filter-btn { position: relative; }
+  .filter-count { position: absolute; top: -7px; right: -7px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--red); color: #fff; font-size: 11px; font-weight: 700; line-height: 19px; text-align: center; }
+  .filter-count.hidden { display: none; }
 
   #sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   #sky i { position: absolute; left: -60px; top: -60px; width: calc(100% + 120px); height: calc(100% + 640px); background-repeat: repeat; background-size: 390px 520px; will-change: transform; transition: transform .15s ease-out; }

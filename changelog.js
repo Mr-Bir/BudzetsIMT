@@ -8,6 +8,11 @@
 // ierakstu, tas AUTOMĀTISKI kļūst par jauno lietotnes versiju.
 
 export const CHANGELOG = [
+  { v:'1.46.2', date:'2026-12-14', notes:[
+    'Uz filtra pogas tagad redzams, cik samaksāto rēķinu ir paslēpti',
+  ], notesEn:[
+    'The filter button now shows how many paid bills are hidden',
+  ]},
   { v:'1.46.1', date:'2026-12-14', notes:[
     'Rēķinu sadaļā jauna filtra poga blakus "Sakārtot" — paslēpj jau samaksātos rēķinus (summas nemainās)',
   ], notesEn:[

@@ -146,6 +146,8 @@ const STRINGS = {
 
     'bills.name_placeholder': 'Nosaukums',
     'bills.edit_title': 'Rediģēt rēķinu',
+    'bills.hidden_paid': 'Paslēpti samaksātie: {{count}} · rādīt',
+    'budget.hide_paid_title': 'Paslēpt samaksātos',
     'bills.name_label': 'Nosaukums',
     'bills.amount_label': 'Summa',
     'bills.category_label': 'Kategorija',
@@ -552,6 +554,8 @@ const STRINGS = {
 
     'bills.name_placeholder': 'Name',
     'bills.edit_title': 'Edit bill',
+    'bills.hidden_paid': 'Paid bills hidden: {{count}} · show',
+    'budget.hide_paid_title': 'Hide paid bills',
     'bills.name_label': 'Name',
     'bills.amount_label': 'Amount',
     'bills.category_label': 'Category',

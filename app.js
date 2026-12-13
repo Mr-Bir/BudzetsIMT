@@ -1100,6 +1100,9 @@ function escapeHtml(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':
 // Which summing bills have their entries list collapsed. Index-based and
 // intentionally not persisted — resets on reload, same as any accordion UI.
 const collapsedBills = new Set();
+// Filtrs "paslēpt samaksātos" (v1.46.1) — tikai skats šajā ierīcē, summas un aprēķinus nemaina.
+// Summējošie rēķini netiek slēpti: isBillPaid() tos uzskata par samaksātiem, bet tajos vēl krāj epizodes.
+let hidePaidBills = localStorage.getItem('hidePaidBills') === '1';
 
 // ---- Working month label (shown next to "Rēķini", editable) ----
 function currentPeriodLabel(){ return (state.periodName||'').trim() || monthLabel(liveMonthKey()); }
@@ -1137,7 +1140,9 @@ function render(){
   $('income').value = state.income;
   renderExtraIncome();
   const list = $('billsList'); list.innerHTML='';
+  let hiddenPaidCount = 0;
   (state.bills||[]).forEach((b,i)=>{
+    if(hidePaidBills && b.paid && b.type!=='summing'){ hiddenPaidCount++; return; }
     const amt = billAmount(b);
     const pct = income>0 ? (amt/income*100) : 0;
     const isSum = b.type==='summing';
@@ -1242,6 +1247,11 @@ function render(){
     sub.innerHTML = datesHtml + payHtml;
     cl.appendChild(sub);
   });
+  $('hidePaidBtn').classList.toggle('active', hidePaidBills);
+  $('hidePaidBtn').setAttribute('aria-pressed', String(hidePaidBills));
+  const paidNote = $('hiddenPaidNote');
+  paidNote.classList.toggle('hidden', hiddenPaidCount===0);
+  paidNote.textContent = hiddenPaidCount ? t('bills.hidden_paid', {count: hiddenPaidCount}) : '';
   updateTotals();
   renderReminders();
   updateNewMonthBanner();
@@ -3484,6 +3494,13 @@ $('addBill').addEventListener('click', ()=>{
     close(); openEditBill(null, {id:genId(),name:'',type:'summing',entries:[],cat:'cits'});
   });
 });
+function setHidePaidBills(on){
+  hidePaidBills = on;
+  localStorage.setItem('hidePaidBills', on ? '1' : '0');
+  render();
+}
+$('hidePaidBtn').addEventListener('click', ()=>setHidePaidBills(!hidePaidBills));
+$('hiddenPaidNote').addEventListener('click', ()=>setHidePaidBills(false));
 $('sortBillsBtn').addEventListener('click', ()=>{
   state.bills.sort((a,b)=> billAmount(b) - billAmount(a));
   render(); scheduleSave();

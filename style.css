@@ -801,6 +801,13 @@
   .entries-toggle, .limit-edit { min-height: 44px; }
   .limit-edit { padding: 0 6px; }
 
+  /* v1.46.1: filtrs "paslēpt samaksātos" */
+  .filter-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; }
+  .btn.ghost.filter-btn.active { background: var(--accent); color: var(--btn-ink); border-color: var(--accent); }
+  .cool .btn.ghost.filter-btn.active { color: #000; }
+  .hidden-paid-note { display: block; width: 100%; min-height: 44px; border: none; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+  .hidden-paid-note.hidden { display: none; }
+
   #sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
   #sky i { position: absolute; left: -60px; top: -60px; width: calc(100% + 120px); height: calc(100% + 640px); background-repeat: repeat; background-size: 390px 520px; will-change: transform; transition: transform .15s ease-out; }
   #sky i.tw { animation: sky-twinkle var(--d) ease-in-out var(--dl) infinite alternate; }

@@ -239,8 +239,9 @@
 
     <div class="grid2">
       <section>
-        <div class="sec-head"><h2><span data-i18n="budget.bills_title">Rēķini</span> <span class="period-label" id="periodLabel" tabindex="0" role="button" data-i18n-attr="title:budget.period_label_title" title="Klikšķini, lai mainītu mēneša nosaukumu"></span><input class="period-label-input hidden" id="periodLabelInput" maxlength="60"></h2><div style="display:flex;gap:8px;"><button class="btn ghost sm" id="sortBillsBtn" data-i18n="budget.sort_bills">Sakārtot</button><button class="btn" id="addBill" data-i18n="budget.add_bill">+ Pievienot rēķinu</button></div></div>
+        <div class="sec-head"><h2><span data-i18n="budget.bills_title">Rēķini</span> <span class="period-label" id="periodLabel" tabindex="0" role="button" data-i18n-attr="title:budget.period_label_title" title="Klikšķini, lai mainītu mēneša nosaukumu"></span><input class="period-label-input hidden" id="periodLabelInput" maxlength="60"></h2><div style="display:flex;gap:8px;"><button class="btn ghost sm" id="sortBillsBtn" data-i18n="budget.sort_bills">Sakārtot</button><button class="btn ghost sm filter-btn" id="hidePaidBtn" type="button" aria-pressed="false" data-i18n-attr="title:budget.hide_paid_title|aria-label:budget.hide_paid_title" title="Paslēpt samaksātos"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg></button><button class="btn" id="addBill" data-i18n="budget.add_bill">+ Pievienot rēķinu</button></div></div>
         <div class="bills" id="billsList"></div>
+        <button class="hidden-paid-note hidden" id="hiddenPaidNote" type="button"></button>
         <div class="bills-foot"><span class="lbl" data-i18n="budget.bills_foot_total_label">Kopā</span><span class="total" id="billsFootTotal">€ 0.00</span></div>
       </section>
     </div>

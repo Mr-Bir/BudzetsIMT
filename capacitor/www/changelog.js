@@ -8,6 +8,11 @@
 // ierakstu, tas AUTOMĀTISKI kļūst par jauno lietotnes versiju.
 
 export const CHANGELOG = [
+  { v:'1.46.1', date:'2026-12-14', notes:[
+    'Rēķinu sadaļā jauna filtra poga blakus "Sakārtot" — paslēpj jau samaksātos rēķinus (summas nemainās)',
+  ], notesEn:[
+    'New filter button next to "Sort" in Bills — hides already paid bills (totals stay the same)',
+  ]},
   { v:'1.46.0', date:'2026-12-14', notes:[
     'Rēķina rinda sarakstā tagad ir vienkāršāka: redzams ķeksītis, nosaukums, summa un procenti. Pieskaries rindai, lai mainītu nosaukumu, summu, kategoriju vai dzēstu rēķinu',
     'Dzēšana ir ātrāka un drošāka: ieraksti (rēķini, epizodes, kredīti, papildus ienākumi, atgādinājumi) tiek dzēsti uzreiz, un 6 sekundes vari nospiest "Atsaukt". Apstiprinājumi un paziņojumi tagad ir lietotnes dizainā',

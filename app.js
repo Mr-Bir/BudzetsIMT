@@ -61,6 +61,72 @@ const fmtCompact = n => '€' + Math.round(Number(n)||0).toLocaleString(currentL
 // vienā valodas formātā ar fmt(). <input type="number"> vērtības tam NEDRĪKST iet cauri (tur vajag punktu).
 const fmtPlain = n => (Number(n)||0).toLocaleString(currentLocale(),{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtPct = n => fmtPlain(n) + ' %';
+// ---- Dialogi un toast (v1.46.0) — aizstāj pārlūka confirm()/alert() ----
+// Dialogs tiek uzzīmēts atsevišķā slānī (#dlgRoot), lai to varētu atvērt arī virs jau atvērta
+// modāļa (#modalRoot saturs tiek pārrakstīts). Atgriež Promise: askConfirm → true/false.
+function openDialog(message, buttons){
+  return new Promise(resolve=>{
+    const back = document.createElement('div');
+    back.className = 'dlg-back';
+    const box = document.createElement('div');
+    box.className = 'dlg'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-modal','true');
+    const p = document.createElement('p'); p.className = 'dlg-msg'; p.textContent = message;
+    const actions = document.createElement('div'); actions.className = 'dlg-actions';
+    let done = false;
+    const prevFocus = document.activeElement;
+    const finish = v => {
+      if(done) return; done = true;
+      document.removeEventListener('keydown', onKey, true);
+      back.remove();
+      try{ prevFocus && prevFocus.focus && prevFocus.focus(); }catch(e){}
+      resolve(v);
+    };
+    const cancelVal = buttons.find(b=>b.cancel)?.value ?? false;
+    function onKey(e){
+      if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); finish(cancelVal); }
+    }
+    let primary = null;
+    buttons.forEach(b=>{
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn dlg-btn' + (b.ghost?' ghost':'') + (b.danger?' dlg-danger':'');
+      btn.textContent = b.label;
+      btn.addEventListener('click', ()=>finish(b.value));
+      actions.appendChild(btn);
+      if(b.primary) primary = btn;
+    });
+    box.appendChild(p); box.appendChild(actions); back.appendChild(box);
+    back.addEventListener('click', e=>{ if(e.target===back) finish(cancelVal); });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(back);
+    (primary || actions.lastChild).focus();
+  });
+}
+function askConfirm(message, {okLabel, danger=false}={}){
+  return openDialog(message, [
+    { label: t('common.cancel'), value: false, ghost: true, cancel: true },
+    { label: okLabel || t('dialog.ok'), value: true, danger, primary: !danger }
+  ]);
+}
+function showAlert(message){
+  return openDialog(message, [{ label: t('dialog.ok'), value: true, primary: true, cancel: true }]);
+}
+let toastTimer = null;
+function toast(message, {undo, ms=6000}={}){
+  let el = document.getElementById('toast');
+  if(!el){ el = document.createElement('div'); el.id = 'toast'; el.className = 'toast'; el.setAttribute('role','status'); document.body.appendChild(el); }
+  clearTimeout(toastTimer);
+  el.innerHTML = '';
+  const span = document.createElement('span'); span.className = 'toast-msg'; span.textContent = message; el.appendChild(span);
+  if(undo){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'toast-undo'; b.textContent = t('toast.undo');
+    b.addEventListener('click', ()=>{ clearTimeout(toastTimer); el.classList.remove('show'); undo(); });
+    el.appendChild(b);
+  }
+  el.classList.add('show');
+  toastTimer = setTimeout(()=>el.classList.remove('show'), ms);
+}
+function delToast(name, undo){ toast(t('toast.deleted', {name: name || t('common.no_name')}), {undo}); }
 // Actual spent for a summing bill = sum of entries; for normal bill = its amount
 function billSpent(b){
   if(b && b.type==='summing') return (b.entries||[]).reduce((s,e)=>s+(Number(e.amount)||0),0);
@@ -1081,7 +1147,8 @@ function render(){
     row.className='bill' + (b.paid?' paid':'') + (isSum?' summing':''); row.dataset.cat=b.cat||'cits'; row.dataset.idx=i;
     const amountCell = isSum
       ? `<div class="amount-wrap"><span class="eur">€</span><span class="amount amount-ro" title="${lim>0?t('bills.planned_limit_title'):t('bills.sum_from_entries_title')}">${fmtPlain(amt)}</span><button class="add-entry" data-addentry="${i}" title="${t('bills.add_entry_title')}">+</button></div>`
-      : `<div class="amount-wrap"><span class="eur">€</span><input class="amount" type="number" step="0.01" inputmode="decimal" value="${Number(b.amount)||0}" data-i="${i}" data-f="amount"></div>`;
+      : `<div class="amount-wrap"><span class="eur">€</span><span class="amount amount-ro">${fmtPlain(b.amount)}</span></div>`;
+    const billName = (b.name||'').trim();
     row.innerHTML = `
       <div class="drag-handle" data-drag="${i}" title="${t('bills.drag_title')}" aria-label="${t('bills.move_aria')}" style="border-left-color:${catColor(b.cat||'cits')}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>
@@ -1091,13 +1158,11 @@ function render(){
             ? `<svg class="pc-ring${spent>lim?' over':''}" viewBox="0 0 24 24" fill="none"><circle class="pc-track" cx="12" cy="12" r="9"/><circle class="pc-arc" cx="12" cy="12" r="9" transform="rotate(-90 12 12)" stroke-dasharray="${(56.549*Math.min(spent/lim,1)).toFixed(2)} 56.549"/></svg>`
             : `<span class="pc-sigma" aria-hidden="true">Σ</span>`}</div>`
         : `<button class="pay-check" data-pay="${i}" title="${t('bills.mark_paid_title')}" aria-label="${t('bills.paid_aria')}"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>`}
-      <input class="name" value="${escapeHtml(b.name)}" data-i="${i}" data-f="name" placeholder="${t('bills.name_placeholder')}">
-      ${amountCell}
-      <div class="pct">${fmtPct(pct)}</div>
-      <select data-i="${i}" data-f="cat">${catOptions(b.cat||'cits')}</select>
-      ${b.goalId
-        ? `<span class="del del-locked" title="${t('bills.delete_locked_title')}">🔒</span>`
-        : `<button class="del" data-del="${i}" title="${t('bills.delete_title')}">×</button>`}`;
+      <button class="bill-main" type="button" data-editbill="${i}" title="${t('bills.edit_title')}">
+        <span class="name${billName?'':' name-empty'}">${billName ? escapeHtml(billName) : t('bills.name_placeholder')}</span>
+        <span class="pct">${fmtPct(pct)}</span>
+      </button>
+      ${amountCell}`;
     list.appendChild(row);
     // Summing bill detail block: limit progress + entries
     if(isSum){
@@ -1121,7 +1186,7 @@ function render(){
       const entriesHtml = (b.entries||[]).length
         ? (b.entries||[]).map((e,ei)=>`
           <div class="entry-row">
-            <span class="entry-date">${escapeHtml(e.date||'')}</span>
+            <span class="entry-date">${escapeHtml(fmtDate(e.date))}</span>
             <span class="entry-note">${escapeHtml(e.note||'')}</span>
             <span class="entry-amt">${fmt(e.amount)}</span>
             <button class="entry-del" data-entrydel="${i}" data-entryidx="${ei}" title="${t('bills.delete_entry_title')}">×</button>
@@ -1209,15 +1274,18 @@ function renderExtraIncome(){
   if(empty) empty.classList.toggle('hidden', items.length>0);
 }
 
-function formatDateLocale(iso){
-  if(!iso) return '';
-  // Agrāk vienmēr LV formātā (dd.mm.gggg) neatkarīgi no valodas — pārgājām uz
-  // toLocaleDateString(currentLocale()), to pašu palīgfunkciju, ko jau lieto arhīva
-  // skats, lai EN lietotāji šeit arī redzētu pareizi lokalizētu datumu.
-  const d = new Date(iso + 'T00:00:00');
-  if(isNaN(d)) return iso;
-  return d.toLocaleDateString(currentLocale());
+// Vienots datumu formāts visā lietotnē (v1.46.0): dd.mm.gggg abās valodās. Pieņem ISO
+// 'YYYY-MM-DD' (glabāšanas formāts), laika zīmogu (ms) vai Date. <input type="date">
+// rāda ierīces formātu un šeit neiet cauri.
+function fmtDate(v){
+  if(v===null || v===undefined || v==='') return '';
+  let d;
+  if(typeof v==='string' && /^\d{4}-\d{2}-\d{2}/.test(v)) d = new Date(v.slice(0,10) + 'T00:00:00');
+  else d = new Date(v);
+  if(isNaN(d)) return String(v);
+  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
 }
+function formatDateLocale(iso){ return fmtDate(iso); }
 
 // Baneris: kalendārais mēnesis ir pagājis tālāk par datiem, ko lietotājs vēl nav
 // "aizvēris" ar Jauns mēnesis. Necenšas uzminēt pareizo brīdi pēc šodienas datuma
@@ -1370,7 +1438,7 @@ function renderSavingsGoals(){
 }
 
 ['goalListActive','goalListAchieved'].forEach(id=>{
-  $(id)?.addEventListener('click', e=>{
+  $(id)?.addEventListener('click', async e=>{
     const delBtn = e.target.closest('[data-goaldel]');
     if(!delBtn) return;
     const i = +delBtn.dataset.goaldel;
@@ -1379,7 +1447,7 @@ function renderSavingsGoals(){
     const msg = g.achieved
       ? t('goals.confirm_delete_achieved', {name: g.name||t('common.no_name')})
       : t('goals.confirm_delete', {name: g.name||t('common.no_name')});
-    if(confirm(msg)){
+    if(await askConfirm(msg, {danger:true, okLabel:t('common.delete_title')})){
       if(g.billId){
         const bi = state.bills.findIndex(b=>b.id===g.billId);
         if(bi>=0) state.bills.splice(bi,1);
@@ -1441,9 +1509,9 @@ function openAddSavingsGoalModal(){
   $('agSave').addEventListener('click', ()=>{
     const name = $('agName').value.trim();
     const amount = Math.round((parseFloat($('agAmount').value)||0)*100)/100;
-    if(!name){ alert(t('goal_modal.name_required')); return; }
-    if(amount<=0){ alert(t('goal_modal.amount_required')); return; }
-    if(!selectedMonths){ alert(t('goal_modal.months_required')); return; }
+    if(!name){ showAlert(t('goal_modal.name_required')); return; }
+    if(amount<=0){ showAlert(t('goal_modal.amount_required')); return; }
+    if(!selectedMonths){ showAlert(t('goal_modal.months_required')); return; }
     const monthlyAmount = Math.round((amount/selectedMonths)*100)/100;
     const goalId = genId(), billId = genId();
     if(!state.savingsGoals) state.savingsGoals = [];
@@ -2411,7 +2479,7 @@ $('closeMonthBtn').addEventListener('click', async ()=>{
   const msg = existing
     ? t('archive.confirm_overwrite', {label: displayLabel})
     : t('archive.confirm_save', {label: displayLabel});
-  if(!confirm(msg)) return;
+  if(!(await askConfirm(msg))) return;
   try {
     const snapshot = {
       income: state.income,
@@ -2425,9 +2493,9 @@ $('closeMonthBtn').addEventListener('click', async ()=>{
     else if(existing && existing.name) snapshot.name = existing.name;
     await setDoc(doc(db, 'budgets', roomId, 'archive', key), snapshot);
     await loadArchive();
-    alert(t('archive.saved', {label: displayLabel}));
+    toast(t('archive.saved', {label: displayLabel}));
   } catch(e){
-    alert(t('archive.save_failed', {msg: e.message}));
+    showAlert(t('archive.save_failed', {msg: e.message}));
   }
 });
 
@@ -2453,15 +2521,15 @@ $('archiveList').addEventListener('click', async e=>{
       openArchiveModal(newId);
     } catch(err){
       e.target.textContent = t('archive.duplicate');
-      alert(t('archive.duplicate_failed', {msg: err.message}));
+      showAlert(t('archive.duplicate_failed', {msg: err.message}));
     }
   }
   if(e.target.dataset.adel){
     const key = e.target.dataset.adel;
     const label = archName(archiveCache.find(x=>x.id===key)||{id:key});
-    if(confirm(t('archive.confirm_delete', {label}))){
+    if(await askConfirm(t('archive.confirm_delete', {label}), {danger:true, okLabel:t('common.delete_title')})){
       try { await deleteDoc(doc(db, 'budgets', roomId, 'archive', key)); await loadArchive(); }
-      catch(err){ alert(t('archive.delete_failed', {msg: err.message})); }
+      catch(err){ showAlert(t('archive.delete_failed', {msg: err.message})); }
     }
   }
   // "Atjaunot" — pārkopē arhivētā mēneša ienākumu/rēķinu/kredītu/papildu ienākumu
@@ -2475,7 +2543,7 @@ $('archiveList').addEventListener('click', async e=>{
     const src = archiveCache.find(x=>x.id===key);
     if(!src) return;
     const label = archName(src);
-    if(!confirm(t('archive.confirm_restore', {label, current: currentPeriodLabel()}))) return;
+    if(!(await askConfirm(t('archive.confirm_restore', {label, current: currentPeriodLabel()})))) return;
     state.income = Number(src.income)||0;
     state.bills = structuredClone(src.bills||[]);
     state.credits = structuredClone(src.credits||[]);
@@ -2484,7 +2552,7 @@ $('archiveList').addEventListener('click', async e=>{
     const restoredKey = archiveMonthId(src);
     if(validMonthKey(restoredKey)) state.periodKey = restoredKey;
     render(); pushNow();
-    alert(t('archive.restore_done', {label}));
+    toast(t('archive.restore_done', {label}));
   }
 });
 
@@ -2510,7 +2578,7 @@ function openArchiveModal(key){
         <div class="arch-name-edit">
           <input id="archNameInput" value="${escapeHtml(archName(a))}" placeholder="${escapeHtml(monthLabel(key))}">
         </div>
-        <div class="msub">${/^\d{4}-\d{2}$/.test(key) ? monthLabel(key)+' · ' : ''}${t('archive_modal.archived_on', {date: a.archivedAt ? new Date(a.archivedAt).toLocaleDateString(currentLocale()) : ''})}</div>
+        <div class="msub">${/^\d{4}-\d{2}$/.test(key) ? monthLabel(key)+' · ' : ''}${t('archive_modal.archived_on', {date: a.archivedAt ? fmtDate(a.archivedAt) : ''})}</div>
 
         <div class="mini-summary" id="mMini"></div>
 
@@ -2588,7 +2656,7 @@ function openArchiveModal(key){
         const entriesHtml = (b.entries||[]).length
           ? (b.entries||[]).map((e,ei)=>`
             <div class="entry-row">
-              <span class="entry-date">${escapeHtml(e.date||'')}</span>
+              <span class="entry-date">${escapeHtml(fmtDate(e.date))}</span>
               <span class="entry-note">${escapeHtml(e.note||'')}</span>
               <span class="entry-amt">${fmt(Number(e.amount)||0)}</span>
               <button class="entry-del" data-eentrydel="${i}" data-eentryidx="${ei}" title="${t('bills.delete_entry_title')}">×</button>
@@ -2661,7 +2729,7 @@ function openArchiveModal(key){
   $('mBills').addEventListener('click', e=>{
     const del=e.target.closest('[data-edel]'); const chk=e.target.closest('[data-echk]');
     const entryDel=e.target.closest('[data-eentrydel]');
-    if(del){ const i=+del.dataset.edel; const nm=(draft.bills[i].name||'').trim(); if(confirm(nm?t('archive_modal.confirm_delete_bill_named',{name:nm}):t('archive_modal.confirm_delete_bill'))){ draft.bills.splice(i,1); renderAll(); markDirty(); } return; }
+    if(del){ const i=+del.dataset.edel; const removed=draft.bills[i]; const nm=(removed.name||'').trim(); draft.bills.splice(i,1); renderAll(); markDirty(); delToast(nm, ()=>{ draft.bills.splice(Math.min(i,draft.bills.length),0,removed); renderAll(); markDirty(); }); return; }
     if(entryDel){
       const i=+entryDel.dataset.eentrydel, ei=+entryDel.dataset.eentryidx;
       draft.bills[i].entries.splice(ei,1);
@@ -2696,10 +2764,9 @@ function openArchiveModal(key){
   });
   $('mExtraIncome').addEventListener('click', e=>{
     const del=e.target.closest('[data-eidel]'); if(!del) return;
-    const i=+del.dataset.eidel; const nm=(draft.extraIncome[i].name||'').trim();
-    if(confirm(nm?t('extra_income.confirm_delete_named',{name:nm}):t('extra_income.confirm_delete'))){
-      draft.extraIncome.splice(i,1); renderAll(); markDirty();
-    }
+    const i=+del.dataset.eidel; const removed=draft.extraIncome[i]; const nm=(removed.name||'').trim();
+    draft.extraIncome.splice(i,1); renderAll(); markDirty();
+    delToast(nm, ()=>{ draft.extraIncome.splice(Math.min(i,draft.extraIncome.length),0,removed); renderAll(); markDirty(); });
   });
   $('mAddExtraIncome').addEventListener('click', ()=>{
     draft.extraIncome.push({name:'', amount:0, date:todayStr()});
@@ -2715,7 +2782,7 @@ function openArchiveModal(key){
   });
   $('mCredits').addEventListener('click', e=>{
     const del=e.target.closest('[data-cdel]');
-    if(del){ const i=+del.dataset.cdel; const nm=(draft.credits[i].name||'').trim(); if(confirm(nm?t('archive_modal.confirm_delete_credit_named',{name:nm}):t('archive_modal.confirm_delete_credit'))){ draft.credits.splice(i,1); renderCredits(); markDirty(); } }
+    if(del){ const i=+del.dataset.cdel; const removed=draft.credits[i]; const nm=(removed.name||'').trim(); draft.credits.splice(i,1); renderCredits(); markDirty(); delToast(nm, ()=>{ draft.credits.splice(Math.min(i,draft.credits.length),0,removed); renderCredits(); markDirty(); }); }
   });
   $('mAddCredit').addEventListener('click', ()=>{ draft.credits.push({name:'',amount:0}); renderCredits(); markDirty(); });
 
@@ -2741,8 +2808,8 @@ function openArchiveModal(key){
   $('mBills').addEventListener('pointercancel', ()=>{ clearMarks(); dFrom=null; dRow=null; });
 
   // Close / cancel with dirty guard
-  function tryClose(){
-    if(dirty && !confirm(t('archive_modal.discard_confirm'))) return;
+  async function tryClose(){
+    if(dirty && !(await askConfirm(t('archive_modal.discard_confirm'), {danger:true, okLabel:t('dialog.discard')}))) return;
     root.innerHTML='';
   }
   $('modalBack').addEventListener('click', e=>{ if(e.target.id==='modalBack') tryClose(); });
@@ -2788,7 +2855,7 @@ function openArchiveModal(key){
       btn.textContent=t('archive_modal.edit'); btn.disabled=false;
     } catch(err){
       btn.textContent=t('archive_modal.save_changes'); btn.disabled=false;
-      alert(t('archive_modal.save_failed', {msg: err.message}));
+      showAlert(t('archive_modal.save_failed', {msg: err.message}));
     }
   });
 }
@@ -2801,33 +2868,12 @@ function openArchiveModal(key){
 
 // ---- Events ----
 $('income').addEventListener('input', e=>{ state.income=parseFloat(e.target.value)||0; updateTotals(); scheduleSave(); });
-$('billsList').addEventListener('input', e=>{
-  const i=e.target.dataset.i, f=e.target.dataset.f; if(i===undefined) return;
-  if(f==='amount') state.bills[i][f]=parseFloat(e.target.value)||0; else state.bills[i][f]=e.target.value;
-  if(f==='amount') updateTotals(); scheduleSave();
-});
-$('billsList').addEventListener('change', e=>{
-  if(e.target.dataset.f==='cat'){ const i=e.target.dataset.i; state.bills[i].cat=e.target.value; const rowEl=e.target.closest('.bill'); rowEl.dataset.cat=e.target.value; const h=rowEl.querySelector('.drag-handle'); if(h) h.style.borderLeftColor=catColor(e.target.value); renderCategories(state.bills.reduce((s,b)=>s+billAmount(b),0)); scheduleSave(); }
-});
 $('billsList').addEventListener('click', e=>{
-  const delBtn = e.target.closest('[data-del]');
   const payBtn = e.target.closest('[data-pay]');
   const addEntryBtn = e.target.closest('[data-addentry]');
   const entryDelBtn = e.target.closest('[data-entrydel]');
   const limitBtn = e.target.closest('[data-limit]');
   const toggleBtn = e.target.closest('[data-toggle]');
-  if(delBtn){
-    const i=+delBtn.dataset.del;
-    if(state.bills[i].goalId){ alert(t('bills.cant_delete_goal_linked')); return; }
-    const nm=(state.bills[i].name||'').trim();
-    if(confirm(nm?t('bills.confirm_delete_named',{name:nm}):t('bills.confirm_delete'))){
-      const removedId = state.bills[i].id;
-      state.bills.splice(i,1);
-      (state.reminders||[]).forEach(r=>{ if(r.billId===removedId) r.active=false; });
-      render(); scheduleSave();
-    }
-    return;
-  }
   if(payBtn){
     const i=+payBtn.dataset.pay;
     state.bills[i].paid = !state.bills[i].paid;
@@ -2839,6 +2885,10 @@ $('billsList').addEventListener('click', e=>{
     render(); updateTotals(); scheduleSave(); return;
   }
   if(addEntryBtn){ openAddEntry(+addEntryBtn.dataset.addentry); return; }
+  if(!limitBtn && !toggleBtn && !entryDelBtn && !e.target.closest('.drag-handle') && !e.target.closest('.entries') && Date.now()-lastBillDragEnd > 400){
+    const rowEl = e.target.closest('.bill');
+    if(rowEl){ openEditBill(+rowEl.dataset.idx); return; }
+  }
   if(limitBtn){ openSetLimit(+limitBtn.dataset.limit); return; }
   if(toggleBtn){
     const i = +toggleBtn.dataset.toggle;
@@ -2853,12 +2903,79 @@ $('billsList').addEventListener('click', e=>{
   if(entryDelBtn){
     const bi=+entryDelBtn.dataset.entrydel, ei=+entryDelBtn.dataset.entryidx;
     const ent = state.bills[bi].entries[ei];
-    if(confirm(t('bills.confirm_delete_entry', {amount: fmt(ent.amount), date: ent.date?' ('+ent.date+')':''}))){
-      state.bills[bi].entries.splice(ei,1); render(); scheduleSave();
-    }
+    state.bills[bi].entries.splice(ei,1); render(); scheduleSave();
+    delToast(fmt(ent.amount) + (ent.date ? ' ('+fmtDate(ent.date)+')' : ''), ()=>{ const arr = state.bills[bi] && state.bills[bi].entries; if(!arr) return; arr.splice(Math.min(ei,arr.length),0,ent); render(); scheduleSave(); });
     return;
   }
 });
+
+// Dzēš rēķinu uzreiz un piedāvā "Atsaukt" (atjauno rēķinu savā vietā un tam piesaistīto
+// atgādinājumu aktivitāti). Lieto gan rēķina rediģēšanas logs, gan (agrāk) rindas poga.
+function deleteBillAt(i){
+  const removed = state.bills[i];
+  if(!removed) return;
+  if(removed.goalId){ showAlert(t('bills.cant_delete_goal_linked')); return; }
+  const removedId = removed.id;
+  const prevActive = (state.reminders||[]).filter(r=>r.billId===removedId).map(r=>[r, r.active]);
+  state.bills.splice(i,1);
+  prevActive.forEach(([r])=>{ r.active = false; });
+  render(); scheduleSave();
+  delToast((removed.name||'').trim(), ()=>{
+    state.bills.splice(Math.min(i,state.bills.length),0,removed);
+    prevActive.forEach(([r,a])=>{ r.active = a; });
+    render(); scheduleSave();
+  });
+}
+
+// Rēķina rediģēšanas logs (v1.46.0) — rinda sarakstā ir tikai skatāma. `i` = indekss
+// state.bills masīvā; jaunam rēķinam i=null un `draftBill` = vēl nepievienots objekts
+// (pievieno tikai, nospiežot "Saglabāt", tāpēc atcelšana neatstāj tukšu rēķinu).
+function openEditBill(i, draftBill){
+  const isNew = i === null;
+  const b = isNew ? draftBill : state.bills[i];
+  if(!b) return;
+  const isSum = b.type === 'summing';
+  const root = $('modalRoot');
+  const lbl = 'display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;';
+  const fld = 'width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);';
+  root.innerHTML = `
+    <div class="modal-back" id="ebBack">
+      <div class="modal" style="max-width:420px;">
+        <button class="modal-close" id="ebClose" aria-label="${t('common.close')}">×</button>
+        <h3>${isNew ? t('bills.new_bill_title') : t('bills.edit_title')}</h3>
+        <label style="${lbl}margin-top:6px;" for="ebName">${t('bills.name_label')}</label>
+        <input id="ebName" type="text" maxlength="60" value="${escapeHtml(b.name||'')}" placeholder="${t('bills.name_placeholder')}" style="${fld}">
+        ${isSum ? '' : `<label style="${lbl}" for="ebAmount">${t('bills.amount_label')}</label>
+        <input id="ebAmount" type="number" step="0.01" inputmode="decimal" value="${Number(b.amount)||0}" style="${fld}">`}
+        <label style="${lbl}" for="ebCat">${t('bills.category_label')}</label>
+        <select id="ebCat" style="${fld}">${catOptions(b.cat||'cits')}</select>
+        <div style="display:flex;gap:10px;margin-top:22px;justify-content:space-between;align-items:center;">
+          ${isNew ? '<span></span>' : (b.goalId
+            ? `<span class="set-hint" style="margin:0;">🔒 ${t('bills.delete_locked_title')}</span>`
+            : `<button class="btn danger sm" id="ebDelete" type="button">${t('common.delete_title')}</button>`)}
+          <span style="display:flex;gap:10px;">
+            <button class="btn ghost sm" id="ebCancel" type="button">${t('common.cancel')}</button>
+            <button class="btn" id="ebSave" type="button">${t('common.save')}</button>
+          </span>
+        </div>
+      </div>
+    </div>`;
+  const close = ()=>{ root.innerHTML=''; };
+  $('ebBack').addEventListener('click', e=>{ if(e.target.id==='ebBack') close(); });
+  $('ebClose').addEventListener('click', close);
+  $('ebCancel').addEventListener('click', close);
+  setTimeout(()=>$('ebName')?.focus(), 50);
+  const doSave = ()=>{
+    b.name = $('ebName').value;
+    if(!isSum) b.amount = Math.round((parseFloat($('ebAmount').value)||0)*100)/100;
+    b.cat = $('ebCat').value;
+    if(isNew) state.bills.push(b);
+    close(); render(); scheduleSave();
+  };
+  $('ebSave').addEventListener('click', doSave);
+  root.querySelectorAll('#ebName, #ebAmount').forEach(el=>el.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); doSave(); } }));
+  $('ebDelete')?.addEventListener('click', ()=>{ close(); deleteBillAt(i); });
+}
 
 function openAddEntry(bi){
   const b = state.bills[bi];
@@ -2888,7 +3005,7 @@ function openAddEntry(bi){
   setTimeout(()=>$('aeAmount')?.focus(), 50);
   const doSave = ()=>{
     const amt = parseFloat($('aeAmount').value);
-    if(!amt || amt<=0){ alert(t('entry_modal.amount_required')); return; }
+    if(!amt || amt<=0){ showAlert(t('entry_modal.amount_required')); return; }
     if(!state.bills[bi].entries) state.bills[bi].entries = [];
     state.bills[bi].entries.push({ amount: amt, note: $('aeNote').value.trim(), date: $('aeDate').value || todayStr() });
     close(); render(); scheduleSave();
@@ -2924,7 +3041,7 @@ function openSetLimit(bi){
   const doSave = ()=>{
     const val = $('slAmount').value.trim();
     if(val===''){ delete state.bills[bi].limit; }
-    else { const n=parseFloat(val); if(isNaN(n)||n<0){ alert(t('limit_modal.invalid_amount')); return; } state.bills[bi].limit = n; }
+    else { const n=parseFloat(val); if(isNaN(n)||n<0){ showAlert(t('limit_modal.invalid_amount')); return; } state.bills[bi].limit = n; }
     close(); render(); scheduleSave();
   };
   $('slSave').addEventListener('click', doSave);
@@ -2973,7 +3090,7 @@ function advanceGoalBill(bill){
 }
 
 function openNewMonthModal(){
-  if(!state.bills.length){ alert(t('new_month.no_bills')); return; }
+  if(!state.bills.length){ showAlert(t('new_month.no_bills')); return; }
   const root = $('modalRoot');
   const hasGoalBills = state.bills.some(b=>b.goalId);
   // Uzkrājumu mērķu rēķini apzināti IZSLĒGTI no šī checkbox saraksta — tie vienmēr tiek
@@ -3027,7 +3144,7 @@ function openNewMonthModal(){
   $('nmConfirm').addEventListener('click', async ()=>{
     const keepIdx = new Set([...root.querySelectorAll('.nm-keep:checked')].map(el=>+el.dataset.i));
     const removedCount = state.bills.filter(b=>!b.goalId).length - keepIdx.size;
-    if(!confirm(t('new_month.confirm_removal', {count: removedCount}))) return;
+    if(!(await askConfirm(t('new_month.confirm_removal', {count: removedCount}), {danger:true}))) return;
     if($('nmArchiveFirst').checked){
       try {
         const key = liveMonthKey();
@@ -3046,7 +3163,7 @@ function openNewMonthModal(){
         await setDoc(doc(db, 'budgets', roomId, 'archive', key), snapshot);
         await loadArchive();
       } catch(e){
-        alert(t('new_month.archive_failed', {msg: e.message}));
+        showAlert(t('new_month.archive_failed', {msg: e.message}));
         return;
       }
     }
@@ -3068,11 +3185,11 @@ function openNewMonthModal(){
     state.periodKey = newKey;
     state.periodName = monthLabel(newKey);
     close(); render(); updateTotals(); scheduleSave();
-    alert(t('new_month.done'));
+    toast(t('new_month.done'));
   });
 }
 
-$('newMonthBtn').addEventListener('click', openNewMonthModal);
+$('newMonthBtn').addEventListener('click', ()=>{ closeDrawer(); openNewMonthModal(); });
 
 /* ═══════════════════════════════════════════════════════════════
    6.5 ATGĀDINĀJUMI — pievienošanas modālis + saraksta darbības
@@ -3139,13 +3256,13 @@ function openAddReminderModal(){
       const billId = $('arBillSelect').value;
       const bill = billById(billId);
       let day = parseInt($('arDay').value,10);
-      if(!day || day<1 || day>31){ alert(t('reminder_modal.invalid_day')); return; }
+      if(!day || day<1 || day>31){ showAlert(t('reminder_modal.invalid_day')); return; }
       state.reminders.push({ id: genId(), billId, name: bill?bill.name:'', day, date:null, active:true, dismissedFor:null });
     } else {
       const name = $('arName').value.trim();
       const date = $('arDate').value;
-      if(!name){ alert(t('reminder_modal.name_required')); return; }
-      if(!date){ alert(t('reminder_modal.date_required')); return; }
+      if(!name){ showAlert(t('reminder_modal.name_required')); return; }
+      if(!date){ showAlert(t('reminder_modal.date_required')); return; }
       state.reminders.push({ id: genId(), billId:null, name, day:null, date, active:true, dismissedFor:null });
     }
     close(); render(); scheduleSave();
@@ -3167,8 +3284,9 @@ $('addReminderBtn')?.addEventListener('click', openAddReminderModal);
     if(delBtn){
       const i = +delBtn.dataset.remdel;
       const r = state.reminders[i];
-      if(r && confirm(t('reminders.confirm_delete', {name: reminderDisplayName(r)}))){
+      if(r){
         state.reminders.splice(i,1); render(); scheduleSave();
+        delToast(reminderDisplayName(r), ()=>{ state.reminders.splice(Math.min(i,state.reminders.length),0,r); render(); scheduleSave(); });
       }
       return;
     }
@@ -3201,6 +3319,7 @@ $('newMonthBannerDismiss')?.addEventListener('click', ()=>{
 
 // ---- Drag to reorder bills ----
 let dragFrom = null, dragRow = null;
+let lastBillDragEnd = 0;
 function clearDragMarks(){ document.querySelectorAll('#billsList .bill').forEach(r=>r.classList.remove('drag-over','dragging')); }
 
 $('billsList').addEventListener('pointerdown', e=>{
@@ -3231,6 +3350,7 @@ $('billsList').addEventListener('pointerup', e=>{
   }
   clearDragMarks();
   dragFrom = null; dragRow = null;
+  lastBillDragEnd = Date.now();
 });
 
 $('billsList').addEventListener('pointercancel', ()=>{ clearDragMarks(); dragFrom=null; dragRow=null; });
@@ -3260,7 +3380,7 @@ $('creditsList').addEventListener('click', e=>{
   const dateBtn=e.target.closest('[data-cdate]');
   const minusBtn=e.target.closest('[data-cpay-minus]');
   const plusBtn=e.target.closest('[data-cpay-plus]');
-  if(del){ const i=+del.dataset.cdel; const nm=(state.credits[i].name||'').trim(); if(confirm(nm?t('credits.confirm_delete_named',{name:nm}):t('credits.confirm_delete'))){ state.credits.splice(i,1); render(); scheduleSave(); } return; }
+  if(del){ const i=+del.dataset.cdel; const removed=state.credits[i]; const nm=(removed.name||'').trim(); state.credits.splice(i,1); render(); scheduleSave(); delToast(nm, ()=>{ state.credits.splice(Math.min(i,state.credits.length),0,removed); render(); scheduleSave(); }); return; }
   if(dateBtn){ openCreditDates(+dateBtn.dataset.cdate); return; }
   if(minusBtn){ const i=+minusBtn.dataset.cpayMinus; const pay=Number(state.credits[i].monthly)||0; if(pay>0){ state.credits[i].amount=Math.round(Math.max((Number(state.credits[i].amount)||0)-pay,0)*100)/100; render(); scheduleSave(); } return; }
   if(plusBtn){ const i=+plusBtn.dataset.cpayPlus; const pay=Number(state.credits[i].monthly)||0; if(pay>0){ state.credits[i].amount=Math.round(((Number(state.credits[i].amount)||0)+pay)*100)/100; render(); scheduleSave(); } return; }
@@ -3292,7 +3412,7 @@ function openCreditDates(ci){
   $('cdCancel').addEventListener('click', close);
   $('cdSave').addEventListener('click', ()=>{
     const s = $('cdStart').value, e = $('cdEnd').value;
-    if(s && e && new Date(e) <= new Date(s)){ alert(t('credit_dates_modal.end_before_start')); return; }
+    if(s && e && new Date(e) <= new Date(s)){ showAlert(t('credit_dates_modal.end_before_start')); return; }
     if(s){ state.credits[ci].start = s; } else { delete state.credits[ci].start; }
     if(e){ state.credits[ci].end = e; } else { delete state.credits[ci].end; }
     close(); render(); scheduleSave();
@@ -3358,12 +3478,10 @@ $('addBill').addEventListener('click', ()=>{
   $('nbBack').addEventListener('click', e=>{ if(e.target.id==='nbBack') close(); });
   $('nbClose').addEventListener('click', close);
   $('nbNormal').addEventListener('click', ()=>{
-    close(); state.bills.push({id:genId(),name:'',amount:0,cat:'cits'}); render(); scheduleSave();
-    const n=document.querySelectorAll('#billsList .name'); n[n.length-1]?.focus();
+    close(); openEditBill(null, {id:genId(),name:'',amount:0,cat:'cits'});
   });
   $('nbSumming').addEventListener('click', ()=>{
-    close(); state.bills.push({id:genId(),name:'',type:'summing',entries:[],cat:'cits'}); render(); scheduleSave();
-    const n=document.querySelectorAll('#billsList .name'); n[n.length-1]?.focus();
+    close(); openEditBill(null, {id:genId(),name:'',type:'summing',entries:[],cat:'cits'});
   });
 });
 $('sortBillsBtn').addEventListener('click', ()=>{
@@ -3384,10 +3502,9 @@ $('extraIncomeList').addEventListener('click', e=>{
   const del=e.target.closest('[data-eidel]');
   if(!del) return;
   const i=+del.dataset.eidel;
-  const nm=(state.extraIncome[i].name||'').trim();
-  if(confirm(nm?t('extra_income.confirm_delete_named',{name:nm}):t('extra_income.confirm_delete'))){
-    state.extraIncome.splice(i,1); render(); scheduleSave();
-  }
+  const removed=state.extraIncome[i]; const nm=(removed.name||'').trim();
+  state.extraIncome.splice(i,1); render(); scheduleSave();
+  delToast(nm, ()=>{ state.extraIncome.splice(Math.min(i,state.extraIncome.length),0,removed); render(); scheduleSave(); });
 });
 $('addExtraIncomeBtn').addEventListener('click', ()=>{
   if(!state.extraIncome) state.extraIncome = [];
@@ -3419,11 +3536,11 @@ $('fileIn').addEventListener('change', e=>{
   r.onload = async ()=>{
     let data;
     try { data = JSON.parse(r.result); }
-    catch(err){ alert(t('import.invalid_json')); $('fileIn').value=''; return; }
+    catch(err){ showAlert(t('import.invalid_json')); $('fileIn').value=''; return; }
     if(typeof data !== 'object' || data===null || !Array.isArray(data.bills)){
-      alert(t('import.invalid_data')); $('fileIn').value=''; return;
+      showAlert(t('import.invalid_data')); $('fileIn').value=''; return;
     }
-    if(!confirm(t('import.confirm'))){ $('fileIn').value=''; return; }
+    if(!(await askConfirm(t('import.confirm'), {danger:true}))){ $('fileIn').value=''; return; }
     const importedCategories = (Array.isArray(data.categories)&&data.categories.length)
       ? data.categories.map(c=>({ key: String(c.key||'cits').slice(0,20), name: String(c.name||'Cits').slice(0,40), color: safeColor(c.color) }))
       : defaultCategories();
@@ -3433,7 +3550,7 @@ $('fileIn').addEventListener('change', e=>{
       await saveCategoriesBatch(state.categories, importedCategories);
     } catch(err){
       console.error('Kļūda importējot kategorijas:', err);
-      alert(t('categories.save_failed', {msg: err?.message || err}));
+      showAlert(t('categories.save_failed', {msg: err?.message || err}));
       $('fileIn').value=''; return;
     }
     // Sākam ar `...state` bāzi (nevis tukšu objektu), lai lauki, ko šis imports
@@ -3455,18 +3572,18 @@ $('fileIn').addEventListener('change', e=>{
     };
     render(); pushNow();
     $('fileIn').value='';
-    alert(t('import.done'));
+    toast(t('import.done'));
   };
   r.readAsText(file);
 });
 
 $('signOutBtn').addEventListener('click', async ()=>{
-  if(!confirm(t('auth.signout_confirm'))) return;
+  if(!(await askConfirm(t('auth.signout_confirm')))) return;
   try {
     if(IS_NATIVE) await FirebaseAuthentication.signOut();
     await signOut(auth);
   } catch(e){
-    alert(t('auth.signout_failed', {msg: e.message}));
+    showAlert(t('auth.signout_failed', {msg: e.message}));
   }
 });
 
@@ -3534,7 +3651,7 @@ function openCategoryManager(){
     if(ci!==undefined){ draft[ci].color = e.target.value; mark(); }
     if(ni!==undefined){ draft[ni].name = e.target.value; mark(); }
   });
-  $('catRows').addEventListener('click', e=>{
+  $('catRows').addEventListener('click', async e=>{
     const del = e.target.closest('[data-cmdel]');
     if(del && !del.disabled){
       const i = +del.dataset.cmdel;
@@ -3542,7 +3659,7 @@ function openCategoryManager(){
       const msg = used>0
         ? t('categories.confirm_delete_used', {name: draft[i].name, count: used})
         : t('categories.confirm_delete', {name: draft[i].name});
-      if(confirm(msg)){ draft.splice(i,1); rerender(); mark(); }
+      if(await askConfirm(msg, {danger:true, okLabel:t('common.delete_title')})){ draft.splice(i,1); rerender(); mark(); }
     }
   });
   $('catAdd').addEventListener('click', ()=>{
@@ -3552,7 +3669,7 @@ function openCategoryManager(){
     inputs[inputs.length-1]?.focus();
   });
 
-  function tryClose(){ if(dirty && !confirm(t('categories.discard_confirm'))) return; root.innerHTML=''; }
+  async function tryClose(){ if(dirty && !(await askConfirm(t('categories.discard_confirm'), {danger:true, okLabel:t('dialog.discard')}))) return; root.innerHTML=''; }
   $('catBack').addEventListener('click', e=>{ if(e.target.id==='catBack') tryClose(); });
   $('catClose').addEventListener('click', tryClose);
   $('catCancel').addEventListener('click', tryClose);
@@ -3565,7 +3682,7 @@ function openCategoryManager(){
     if(!cleaned.some(c=>c.key==='cits')){
       cleaned.push({ key:'cits', name:'Cits', color:'#8a8576' });
     }
-    if(cleaned.length===0){ alert(t('categories.name_required')); return; }
+    if(cleaned.length===0){ showAlert(t('categories.name_required')); return; }
     // Reassign bills whose category was removed → 'cits'
     const validKeys = new Set(cleaned.map(c=>c.key));
     (state.bills||[]).forEach(b=>{ if(!validKeys.has(b.cat||'cits')) b.cat='cits'; });
@@ -3590,6 +3707,18 @@ function openCategoryManager(){
    Gaišā/tumšā tēma, sadaļu pārslēgšana (Budžets/Kredīti/...),
    lietotnes instalēšana + service worker, iestatījumu modālis.
    ═══════════════════════════════════════════════════════════════ */
+
+// ---- Valodas pārslēgs pieteikšanās ekrānā (v1.46.0) ----
+function renderGateLang(){
+  const el = $('gateLang'); if(!el) return;
+  el.innerHTML = SUPPORTED_LANGS.map(l=>`<button class="ts-opt ${getLang()===l?'active':''}" data-lang-opt="${l}" type="button">${t('lang.'+l)}</button>`).join('');
+}
+renderGateLang();
+onLangChange(renderGateLang);
+$('gateLang')?.addEventListener('click', e=>{
+  const o = e.target.closest('[data-lang-opt]');
+  if(o) setLang(o.dataset.langOpt);
+});
 
 // ---- Version ----
 document.title = t('app.name') + ' v' + VERSION;
@@ -3797,7 +3926,7 @@ function openChangelog(){
     const notes = (getLang()==='en' && c.notesEn) ? c.notesEn : c.notes;
     return `
     <div class="cl-entry">
-      <div><span class="cl-ver">v${c.v}</span><span class="cl-date">${c.date||''}</span></div>
+      <div><span class="cl-ver">v${c.v}</span><span class="cl-date">${fmtDate(c.date)}</span></div>
       <ul class="cl-list">${notes.map(n=>`<li>${escapeHtml(n)}</li>`).join('')}</ul>
     </div>`;
   }).join('');
@@ -3966,8 +4095,8 @@ function renderSettingsModal(){
   });
 
   $('deleteAccountBtn').addEventListener('click', async ()=>{
-    if(!confirm(t('settings.delete_account_confirm1'))) return;
-    if(!confirm(t('settings.delete_account_confirm2'))) return;
+    if(!(await askConfirm(t('settings.delete_account_confirm1'), {danger:true}))) return;
+    if(!(await askConfirm(t('settings.delete_account_confirm2'), {danger:true}))) return;
 
     const btn = $('deleteAccountBtn');
     btn.disabled = true; btn.textContent = t('settings.deleting');
@@ -4003,11 +4132,11 @@ function renderSettingsModal(){
           await deleteAllUserData(uid);
           await deleteUser(currentUser);
         } catch(e2){
-          alert(t('settings.delete_account_failed', {msg: e2?.message || e2}));
+          showAlert(t('settings.delete_account_failed', {msg: e2?.message || e2}));
           btn.disabled = false; btn.textContent = t('settings.delete_account_button');
         }
       } else {
-        alert(t('settings.delete_account_failed', {msg: e?.message || e}));
+        showAlert(t('settings.delete_account_failed', {msg: e?.message || e}));
         btn.disabled = false; btn.textContent = t('settings.delete_account_button');
       }
     }

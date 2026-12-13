@@ -8,6 +8,19 @@
 // ierakstu, tas AUTOMĀTISKI kļūst par jauno lietotnes versiju.
 
 export const CHANGELOG = [
+  { v:'1.46.0', date:'2026-12-14', notes:[
+    'Rēķina rinda sarakstā tagad ir vienkāršāka: redzams ķeksītis, nosaukums, summa un procenti. Pieskaries rindai, lai mainītu nosaukumu, summu, kategoriju vai dzēstu rēķinu',
+    'Dzēšana ir ātrāka un drošāka: ieraksti (rēķini, epizodes, kredīti, papildus ienākumi, atgādinājumi) tiek dzēsti uzreiz, un 6 sekundes vari nospiest "Atsaukt". Apstiprinājumi un paziņojumi tagad ir lietotnes dizainā',
+    'Augšējā joslā pirms katra skaitļa ir ikona. "Jauns mēnesis" pārcelts uz sānu izvēlni',
+    'Visi datumi rādīti vienādi — dd.mm.gggg. Spiežamās pogas (×, +, −/+) ir lielākas un ērtāk trāpāmas',
+    'Pieteikšanās ekrānā var izvēlēties valodu',
+  ], notesEn:[
+    'The bill row in the list is simpler: you see the check box, name, amount and percentage. Tap a row to change its name, amount, category or to delete it',
+    'Deleting is faster and safer: entries (bills, entries, credits, extra income, reminders) are removed instantly and you have 6 seconds to tap "Undo". Confirmations and messages now match the app design',
+    'The top bar shows an icon before each number. "New month" moved to the side menu',
+    'All dates use one format — dd.mm.yyyy. Buttons (×, +, −/+) are bigger and easier to tap',
+    'You can choose the language on the sign-in screen',
+  ]},
   { v:'1.45.1', date:'2026-12-13', notes:[
     'Salabota kļūda: algas dienā "Droša summa/dienā" rādīja visu naudu vienai dienai — tagad skaita līdz nākamajai algai',
     'Valodas maiņa tagad uzreiz pārzīmē visas summas un datumus (EN režīmā vairs nepaliek latviešu formāts)',

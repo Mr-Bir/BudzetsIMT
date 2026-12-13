@@ -106,6 +106,7 @@
 <!-- ============ SIGN-IN GATE ============ -->
 <div class="wrap">
   <div class="gate" id="gate">
+    <div class="theme-switch gate-lang" id="gateLang"></div>
     <h2 data-i18n="app.name">Finanšu pārvaldnieks</h2>
     <p data-i18n="gate.description">Piesakies ar savu Google kontu, lai piekļūtu savam budžetam. Tavi dati ir privāti un pieejami tikai tev.</p>
     <button class="btn full" id="signInBtn">
@@ -126,13 +127,10 @@
       </button>
       <div class="topbar-pace" id="topbarPace">
         <span class="tp-dot" id="paceDot"></span>
-        <span class="tp-val" id="paceDaily"></span>
-        <span class="tp-sep"></span>
-        <span class="tp-val" id="paceAvailable"></span>
-        <span class="tp-sep"></span>
-        <span class="tp-val" id="paceSafe"></span>
-        <span class="tp-sep"></span>
-        <span class="tp-val" id="paceDaysLeft"></span>
+        <span class="tp-item"><span class="tp-ico" aria-hidden="true">💸</span><span class="tp-val" id="paceDaily"></span></span>
+        <span class="tp-item"><span class="tp-ico" aria-hidden="true">👛</span><span class="tp-val" id="paceAvailable"></span></span>
+        <span class="tp-item"><span class="tp-ico" aria-hidden="true">🎯</span><span class="tp-val" id="paceSafe"></span></span>
+        <span class="tp-item"><span class="tp-ico" aria-hidden="true">📅</span><span class="tp-val" id="paceDaysLeft"></span></span>
         <button class="tp-info-btn" id="paceInfoBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="pacePopover" data-i18n-attr="aria-label:topbar.pace_info_aria" aria-label="Par tēriņa tempa rādītājiem">ⓘ</button>
       </div>
       <span class="topbar-spacer"></span>
@@ -176,6 +174,7 @@
       </div>
 
       <div class="drawer-section">
+        <button class="drawer-link" id="newMonthBtn" type="button" data-i18n="budget.new_month">🗓 Jauns mēnesis</button>
         <button class="drawer-link" id="settingsBtn" type="button" data-i18n="nav.settings">Iestatījumi</button>
         <button class="drawer-link hidden" id="installBtn" type="button" data-i18n="nav.install">⭳ Instalēt lietotni</button>
       </div>
@@ -240,7 +239,7 @@
 
     <div class="grid2">
       <section>
-        <div class="sec-head"><h2><span data-i18n="budget.bills_title">Rēķini</span> <span class="period-label" id="periodLabel" tabindex="0" role="button" data-i18n-attr="title:budget.period_label_title" title="Klikšķini, lai mainītu mēneša nosaukumu"></span><input class="period-label-input hidden" id="periodLabelInput" maxlength="60"></h2><div style="display:flex;gap:8px;"><button class="btn ghost sm" id="sortBillsBtn" data-i18n="budget.sort_bills">Sakārtot</button><button class="btn ghost sm" id="newMonthBtn" data-i18n="budget.new_month">🗓 Jauns mēnesis</button><button class="btn" id="addBill" data-i18n="budget.add_bill">+ Pievienot rēķinu</button></div></div>
+        <div class="sec-head"><h2><span data-i18n="budget.bills_title">Rēķini</span> <span class="period-label" id="periodLabel" tabindex="0" role="button" data-i18n-attr="title:budget.period_label_title" title="Klikšķini, lai mainītu mēneša nosaukumu"></span><input class="period-label-input hidden" id="periodLabelInput" maxlength="60"></h2><div style="display:flex;gap:8px;"><button class="btn ghost sm" id="sortBillsBtn" data-i18n="budget.sort_bills">Sakārtot</button><button class="btn" id="addBill" data-i18n="budget.add_bill">+ Pievienot rēķinu</button></div></div>
         <div class="bills" id="billsList"></div>
         <div class="bills-foot"><span class="lbl" data-i18n="budget.bills_foot_total_label">Kopā</span><span class="total" id="billsFootTotal">€ 0.00</span></div>
       </section>
